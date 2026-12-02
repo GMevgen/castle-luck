@@ -9,7 +9,8 @@
     { id: 'anime', name: 'Аниме', ready: true, desc: 'Тёплая акварель, замок, долина и ворон Карр. Стиль по умолчанию.' },
     { id: 'cyber', name: 'Киберпанк', ready: true, desc: 'Неон, стальные плиты, квартал небоскрёбов, кредиты и голограмма ворона.' },
     { id: 'pencil', name: 'Карандаш', ready: true, desc: 'Чёрно-белая штриховка разорённого края с редкими пятнами цвета.' },
-    { id: 'monet', name: 'Монеточка', ready: true, desc: 'Яркий мультяшный городок: соломенная крыша с мёдом, большие барабаны и красная кнопка «СПИН».' }
+    { id: 'monet', name: 'Монеточка', ready: true, desc: 'Яркий мультяшный городок: соломенная крыша с мёдом, большие барабаны и красная кнопка «СПИН».' },
+    { id: 'atomic', name: 'Атомное сердце', ready: true, desc: 'Советский ретрофутуризм: летающий остров Предприятия, плакаты, полимер, академик Сеченов, баба Зина, Элеонора и перчатка ХРАЗ.' }
   ];
   var BY = {}; LIST.forEach(function (t) { BY[t.id] = t; });
   function ls(k, v) { try { if (v === undefined) return root.localStorage.getItem(k); if (v === null) root.localStorage.removeItem(k); else root.localStorage.setItem(k, v); } catch (e) { return null; } }

@@ -93,6 +93,42 @@
     g.fillStyle = 'rgba(255,250,220,.6)'; g.beginPath(); g.ellipse(20.5, 24, 2.6, 5, -0.25, 0, TAU); g.fill();
     return c;
   }
+  function pchela() { // 0.9.2 «Атомное сердце»: дрон «Пчела» — кремовый корпус, латунные полоски, бирюзовый глаз, прозрачные крылышки
+    var W = 48, H = 60, c = cnv(W, H), g = c.getContext('2d');
+    var gr = g.createRadialGradient(24, 32, 1, 24, 32, 20); gr.addColorStop(0, 'rgba(47,181,168,.45)'); gr.addColorStop(1, 'rgba(47,181,168,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(220,245,245,.6)'; g.strokeStyle = 'rgba(90,120,130,.6)'; g.lineWidth = 0.7;
+    [[17, 22, -0.5], [31, 22, 0.5]].forEach(function (w) { g.beginPath(); g.ellipse(w[0], w[1], 8, 4, w[2], 0, TAU); g.fill(); g.stroke(); });
+    g.beginPath(); g.ellipse(24, 31, 9, 7, 0, 0, TAU); var b = g.createRadialGradient(21, 28, 1, 24, 31, 10); b.addColorStop(0, '#fffaf0'); b.addColorStop(1, '#c9b48a'); g.fillStyle = b; g.fill();
+    g.strokeStyle = '#8a6a2a'; g.lineWidth = 1; g.stroke();
+    g.strokeStyle = '#b8862e'; g.lineWidth = 1.6; [27, 33].forEach(function (x) { g.beginPath(); g.moveTo(x, 25.5); g.lineTo(x, 36.5); g.stroke(); });
+    g.fillStyle = '#1b2a33'; g.beginPath(); g.arc(17, 31, 3.6, 0, TAU); g.fill(); g.fillStyle = '#5ff0e0'; g.beginPath(); g.arc(17, 31, 2, 0, TAU); g.fill();
+    g.fillStyle = '#c62a1f'; g.beginPath(); g.moveTo(33, 31); g.lineTo(38, 30); g.lineTo(38, 32); g.closePath(); g.fill();
+    return c;
+  }
+  function zeppelin(seed) { // 0.9.2 v2: дирижабль — кремовая оболочка с красными полосами, латунная гондола, красное оперение
+    var c = cnv(150, 64), g = c.getContext('2d');
+    g.fillStyle = '#9e1c13'; g.beginPath(); g.moveTo(14, 30); g.lineTo(2, 12); g.lineTo(26, 24); g.closePath(); g.fill(); g.beginPath(); g.moveTo(14, 34); g.lineTo(2, 52); g.lineTo(26, 40); g.closePath(); g.fill();
+    var gr = g.createLinearGradient(0, 6, 0, 56); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(0.45, '#efe2c4'); gr.addColorStop(1, '#a8957a');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(76, 30, 64, 22, 0, 0, TAU); g.fill();
+    g.save(); g.beginPath(); g.ellipse(76, 30, 64, 22, 0, 0, TAU); g.clip();
+    g.fillStyle = 'rgba(198,42,31,.92)'; g.fillRect(52, 6, 9, 50); g.fillRect(92, 6, 9, 50);
+    g.strokeStyle = 'rgba(120,90,50,.35)'; g.lineWidth = 1; for (var x = 24; x < 140; x += 12) { g.beginPath(); g.moveTo(x, 6); g.quadraticCurveTo(x + 4, 30, x, 56); g.stroke(); }
+    var hl = g.createLinearGradient(0, 8, 0, 26); hl.addColorStop(0, 'rgba(255,255,255,.75)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hl; g.beginPath(); g.ellipse(80, 18, 50, 8, 0, 0, TAU); g.fill();
+    g.restore();
+    g.strokeStyle = '#7a5a20'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(76, 30, 64, 22, 0, 0, TAU); g.stroke();
+    var gb = g.createLinearGradient(0, 50, 0, 60); gb.addColorStop(0, '#f3dc97'); gb.addColorStop(1, '#8a6a2a'); g.fillStyle = gb;
+    g.beginPath(); g.moveTo(64, 50); g.lineTo(96, 50); g.lineTo(92, 60); g.lineTo(68, 60); g.closePath(); g.fill();
+    g.fillStyle = '#5ff0e0'; [70, 77, 84].forEach(function (x) { g.fillRect(x, 53, 4, 3); });
+    g.fillStyle = '#c62a1f'; g.beginPath(); for (var i = 0; i < 10; i++) { var an = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 6; g.lineTo(120 + Math.cos(an) * r, 30 + Math.sin(an) * r); } g.closePath(); g.fill();
+    return c;
+  }
+  function droplet() { // капля полимера: бирюзовое стекло с бликом
+    var c = cnv(28, 34), g = c.getContext('2d');
+    var gr = g.createRadialGradient(11, 15, 2, 14, 19, 14); gr.addColorStop(0, 'rgba(210,255,250,.98)'); gr.addColorStop(0.45, 'rgba(70,215,200,.92)'); gr.addColorStop(1, 'rgba(18,110,110,.9)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(14, 2); g.bezierCurveTo(19, 11, 26, 16, 26, 22); g.arc(14, 22, 12, 0, Math.PI); g.bezierCurveTo(2, 16, 9, 11, 14, 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(10, 19, 2.4, 4, -0.4, 0, TAU); g.fill();
+    return c;
+  }
   function initSprites() {
     if (SPR) return SPR;
     if (NEON()) {
@@ -125,6 +161,13 @@
       SPR.lantern = SPR.balloons[0];
       return SPR;
     }
+    if (A === 'atomic') {   // 0.9.2: летающий остров — белые облака, бирюзовые искры полимера, дроны «Пчёлы» вместо фонариков
+      SPR = { lamp: glow(24, '95,240,224', 0.55), fairy: [glow(16, '95,240,224'), glow(16, '255,120,90'), glow(16, '255,226,150')], spark: glow(8, '220,255,250', 1),
+              ember: glow(8, '255,170,70', 1), lantern: pchela(), atomic: true, zep: zeppelin(), drop: droplet(), dropGlow: glow(18, '95,240,224', 0.6),
+                    clouds: [cloud(3, 260, 110), cloud(11, 300, 120), cloud(29, 220, 100)],
+              shadows: [cloud(3, 130, 55, true), cloud(11, 150, 60, true), cloud(29, 110, 50, true)] };
+      return SPR;
+    }
     SPR = { lamp: glow(24, '255,200,110', 0.75), fairy: [glow(16, '190,255,200'), glow(16, '255,190,240'), glow(16, '190,225,255')], spark: glow(8, '255,250,210', 1),
             ember: glow(8, '255,190,80', 1), lantern: lantern(), clouds: [cloud(3, 260, 110), cloud(11, 300, 120), cloud(29, 220, 100)],
             shadows: [cloud(3, 130, 55, true), cloud(11, 150, 60, true), cloud(29, 110, 50, true)] };
@@ -147,6 +190,11 @@
       for (var i = 0; i < POOL; i++) { var p = parts[i]; if (!p.on) { p.on = true; p.k = kind; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.life = 0; p.max = life; p.s = size; p.e = extra || 0; return; } }
     }
     var lanterns = [], clouds = [], flocks = [], fairies = [], smithT = 0, stats = { drawn: 0 };
+    /* 0.9.2 v2 («Атомное сердце»): дирижабли, кольцевой монорельс вокруг острова и всплывающие капли полимера */
+    var zeps = [], drops = [], RAIL = { cx: 512, cy: 350, rx: 680, ry: 320, lift: 0 }, train = { a: Math.PI * 1.2, v: 0.06 };
+    function newZep(init, i) { var l2r = (i || 0) % 2 === 0; return { x: init ? rnd(80, 940) : (l2r ? -180 : 1200), y: rnd(40, 200) + (i || 0) * 90, v: (l2r ? 1 : -1) * rnd(9, 14), s: rnd(0.55, 0.8), ph: rnd(0, TAU) }; }
+    function newDrop(init) { return { gx: rnd(220, 820), gy: rnd(330, 720), h: init ? rnd(0, 90) : 0, v: rnd(14, 24), max: rnd(70, 130), ph: rnd(0, TAU), s: rnd(0.45, 0.8) }; }
+    function railPt(a) { return [RAIL.cx + Math.cos(a) * RAIL.rx, RAIL.cy + Math.sin(a) * RAIL.ry - RAIL.lift]; }
     function newLantern(init) {
       return { gx: rnd(150, 880), gy: rnd(260, 780), alt: init ? rnd(0, 300) : 0, max: rnd(260, 460), vy: rnd(7, 13), ph: rnd(0, TAU), wob: rnd(0.4, 0.9), dx: 0, fade: init ? 1 : 0, s: rnd(0.75, 1.15), fl: rnd(0, TAU) };
     }
@@ -162,6 +210,7 @@
       while (lanterns.length < P.lanterns) lanterns.push(newLantern(true)); lanterns.length = P.lanterns;
       while (clouds.length < P.clouds) clouds.push(newCloud(true)); clouds.length = P.clouds;
       while (flocks.length < P.flocks) flocks.push(newFlock(true)); flocks.length = P.flocks;
+      if (S.atomic) { zeps = []; for (var zi = 0; zi < (q === 'high' ? 2 : 1); zi++) zeps.push(newZep(true, zi)); drops = []; for (var di = 0; di < (q === 'high' ? 12 : 6); di++) drops.push(newDrop(true)); lanterns.length = Math.min(lanterns.length, q === 'high' ? 12 : 6); }
       fairies = [];
       FAIRY_SPOTS.forEach(function (sp, si) { for (var k = 0; k < P.fairies; k++) fairies.push({ sp: sp, a: rnd(0, TAU), w: rnd(0.9, 1.5) * (k % 2 ? -1 : 1), alt: rnd(16, 34), c: (si + k) % 3, t: 0 }); });
     }
@@ -176,6 +225,11 @@
         if (L.fade <= 0 && L.alt > L.max) lanterns[i] = newLantern(false);
       }
       for (i = 0; i < clouds.length; i++) { var c = clouds[i]; c.x += c.v * dt; if (c.x > 1150) clouds[i] = newCloud(false); }
+      if (S.atomic) {
+        for (i = 0; i < zeps.length; i++) { var z = zeps[i]; z.x += z.v * dt; if (z.x < -220 || z.x > 1250) zeps[i] = newZep(false, i); }
+        for (i = 0; i < drops.length; i++) { var d = drops[i]; d.h += d.v * dt; if (d.h > d.max) drops[i] = newDrop(false); }
+        train.a += train.v * dt; if (train.a > TAU + 0.3) train.a = Math.PI - 0.3;   // состав идёт по дальней дуге в небе и уходит за край
+      }
       for (i = 0; i < flocks.length; i++) { var f = flocks[i]; f.x += f.vx * dt; f.y += f.vy * dt; if (f.x < -140 || f.x > 1170) flocks[i] = newFlock(false); }
       // феи + шлейф искр
       fairies.forEach(function (F) {
@@ -198,11 +252,35 @@
     /* ---- слой «земля»: тени облаков (под постройками) ---- */
     function drawGround(g, v) {
       if (q === 'off') return;
+      if (S.atomic) drawRail(g, v, true);
       for (var i = 0; i < clouds.length; i++) {
         var c = clouds[i], sh = S.shadows[c.k], w = sh.width * c.s, h = sh.height * c.s, x = c.x + 60, y = c.y + 150;
         if (!inView(v, x, y, w)) continue; g.globalAlpha = 0.16; g.drawImage(sh, x - w / 2, y - h / 2, w, h);
       }
       g.globalAlpha = 1;
+    }
+    function drawRail(g, v, back) { // половина кольца: дальняя (под постройками) или ближняя (над ними)
+      var a0 = back ? Math.PI : 0, a1 = back ? TAU : Math.PI, N = 64, k, a, p;
+      g.save(); g.lineCap = 'round';
+      for (k = 1; k < 16; k++) { a = a0 + (a1 - a0) * k / 16; p = railPt(a); if (!inView(v, p[0], p[1], 40)) continue;   // магнитные опоры-маячки
+        g.fillStyle = '#8a6a2a'; g.fillRect(p[0] - 2.5, p[1] - 1, 5, 7); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + 0.5 * Math.sin(T * 3 + k); g.drawImage(S.fairy[k % 2], p[0] - 8, p[1] + 2, 16, 16); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+      [['rgba(60,44,18,.75)', 5, 1.5], ['#c9a24a', 3, 0], ['rgba(255,240,190,.8)', 1, -1]].forEach(function (L) {
+        g.strokeStyle = L[0]; g.lineWidth = L[1]; g.beginPath();
+        for (k = 0; k <= N; k++) { a = a0 + (a1 - a0) * k / N; p = railPt(a); if (k) g.lineTo(p[0], p[1] + L[2]); else g.moveTo(p[0], p[1] + L[2]); }
+        g.stroke(); });
+      // состав: 3 вагона (рисуем те, что на этой половине кольца)
+      for (k = 0; k < 3; k++) {
+        a = train.a - k * 0.045; var onBack = true; if (onBack !== back) continue;
+        p = railPt(a); if (!inView(v, p[0], p[1], 40)) continue;
+        var q2 = railPt(a + 0.01), ang = Math.atan2(q2[1] - p[1], q2[0] - p[0]), sc = back ? 0.85 : 1.05;
+        g.save(); g.translate(p[0], p[1] - 5 * sc); g.rotate(ang); g.scale(sc, sc);
+        var gr = g.createLinearGradient(0, -7, 0, 6); gr.addColorStop(0, '#e0402f'); gr.addColorStop(0.5, '#c62a1f'); gr.addColorStop(1, '#7d150e');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(-15, 5); g.lineTo(-15, -4); g.quadraticCurveTo(-15, -7, -10, -7); g.lineTo(k ? 12 : 9, -7); g.quadraticCurveTo(k ? 15 : 18, -6, k ? 15 : 19, 5); g.closePath(); g.fill();
+        g.fillStyle = '#f1e6cc'; g.fillRect(-14, -1.5, 28, 2.2);
+        g.fillStyle = 'rgba(95,240,224,.95)'; for (var w = -11; w < 10; w += 5) g.fillRect(w, -5.5, 3.2, 2.6);
+        g.restore();
+      }
+      g.restore();
     }
     /* ---- объекты с глубиной (сортируются вместе с постройками): кузнец ---- */
     function depthItems(v, model) {
@@ -288,6 +366,21 @@
         g.stroke();
       }
       }
+      if (S.atomic) {
+        for (i = 0; i < drops.length; i++) {   // капли полимера всплывают и тают
+          var d = drops[i], kd = d.h / d.max, dx2 = d.gx + Math.sin(T * 1.3 + d.ph) * 6, dy2 = d.gy - d.h, ad = Math.sin(Math.PI * Math.min(1, kd)) * 0.9, ds = d.s * (1 - kd * 0.3);
+          if (!inView(v, dx2, dy2, 30) || ad <= 0.02) continue;
+          g.globalCompositeOperation = 'lighter'; g.globalAlpha = ad * 0.5; g.drawImage(S.dropGlow, dx2 - 18 * ds * 1.6, dy2 - 18 * ds * 1.6, 36 * ds * 1.6, 36 * ds * 1.6); g.globalCompositeOperation = 'source-over';
+          g.globalAlpha = ad; g.drawImage(S.drop, dx2 - 14 * ds, dy2 - 17 * ds, 28 * ds, 34 * ds);
+        }
+        g.globalAlpha = 1;
+        for (i = 0; i < zeps.length; i++) {   // дирижабли — выше дронов, ниже облаков
+          var z = zeps[i], zy = z.y + Math.sin(T * 0.6 + z.ph) * 5, zw = 150 * z.s, zh = 64 * z.s; if (!inView(v, z.x, zy, zw)) continue;
+          g.save(); g.translate(z.x, zy); if (z.v < 0) g.scale(-1, 1); g.drawImage(S.zep, -zw / 2, -zh / 2, zw, zh);
+          if (Math.sin(T * 4 + z.ph) > 0.6) { g.globalCompositeOperation = 'lighter'; g.drawImage(S.fairy[1], zw * 0.3 - 8, -8, 16, 16); g.globalCompositeOperation = 'source-over'; }
+          g.restore();
+        }
+      }
       // облака (выше всего; лёгкий параллакс относительно камеры)
       var px = (cam.x - 512) * 0.18, py = (cam.y - 512) * 0.18;
       for (i = 0; i < clouds.length; i++) {
@@ -299,7 +392,7 @@
     setQuality('high');
     return { update: update, drawGround: drawGround, drawAir: drawAir, depthItems: depthItems, drawDepth: drawDepth, setQuality: setQuality,
       quality: function () { return q; },
-      counts: function () { return { lanterns: lanterns.length, fairies: fairies.length, clouds: clouds.length, flocks: flocks.length, parts: parts.filter(function (p) { return p.on; }).length}; } };
+      counts: function () { return { zeps: zeps.length, drops: drops.length, lanterns: lanterns.length, fairies: fairies.length, clouds: clouds.length, flocks: flocks.length, parts: parts.filter(function (p) { return p.on; }).length}; } };
   }
   CL.IsoFx = { create: create };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

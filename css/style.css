@@ -521,6 +521,7 @@ textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .tp-soon{display:grid;place-items:center;font-weight:900;font-size:13px;color:#fff;text-transform:uppercase;letter-spacing:1px}
 .tp-soon span{padding:3px 10px;border-radius:10px;background:rgba(0,0,0,.35)}
 .tp-monet{background:radial-gradient(circle at 30% 70%,#7ad957 0 30%,transparent 31%),radial-gradient(circle at 75% 80%,#5cc144 0 28%,transparent 29%),linear-gradient(#7fd0ff 0 55%,#66c94a 55%)}
+.tp-atomic{background:radial-gradient(circle at 50% 46%,#c62a1f 0 15%,transparent 16%),repeating-conic-gradient(from 0deg at 50% 46%,#f1e6cc 0 10deg,#e9d9b4 10deg 20deg),#f1e6cc}
 .tp-pencil{background:repeating-linear-gradient(115deg,#2a241c 0 6px,#3a3228 6px 7px),radial-gradient(circle at 70% 30%,rgba(230,150,60,.35),transparent 40%),#221d16}
 .whatsnew{text-align:left}
 .whatsnew h2{text-align:center}

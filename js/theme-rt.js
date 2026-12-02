@@ -102,6 +102,18 @@
     if (N.heroes && D.HEROES) for (var g in N.heroes) if (D.HEROES[g]) for (var k in N.heroes[g]) D.HEROES[g][k] = N.heroes[g][k];
     if (N.villages && D.RIVALS) D.RIVALS.forEach(function (r) { if (N.villages[r.id]) r.village = N.villages[r.id]; });
     if (N.rivals && D.RIVALS) D.RIVALS.forEach(function (r) { var o = N.rivals[r.id]; if (o) ['lose', 'win', 'hit'].forEach(function (k) { if (o[k]) r[k] = o[k]; }); });
+    /* 0.9.2: тема может поселить в постройку другого жителя и дать ему свои реплики (names.residents: { tower: { who, lock, empty, build, t1..t3 } }) */
+    if (N.residents && D.RESIDENTS) for (var rb in N.residents) if (D.RESIDENTS[rb]) { var ro = N.residents[rb]; for (var rk in ro) D.RESIDENTS[rb][rk] = ro[rk]; }
+    /* 0.9.2 v2: портреты с эмоциями (names.emo: { charId: номер портрета }). Эмоция выбирается по тексту реплики:
+       строгость / удивление / радость, иначе — обычный портрет. Нет листа эмоций — портрет как раньше. */
+    if (N.emo) D.emoImg = function (id, text) {
+      var n = N.emo[id]; if (n == null || !text) return null; var t = String(text).toLowerCase();
+      var e = /не умничай|безобраз|нарушени|опять|куда без|порядок есть порядок|нерационально|бдит|отставить|не положено|петров|!!/.test(t) ? 'angry'
+        : /\?!|!\?|\bого\b|\bой\b|ахн|неужел|не видел|вот это|батюшки|ничего себе|как так/.test(t) ? 'wow'
+        : /ха-ха|хи-хи|\bура\b|прелест|отлично|молод(ец|чина)|золото|красота|!\s*$/.test(t) ? 'joy' : '';
+      return e ? 'img/port/' + n + '_' + e + '.webp' : null;
+    };
+    else D.emoImg = null;
   }
   if (CL.Data) applyNames(CL.Data);
 
@@ -159,7 +171,7 @@
     P.fillText = function (t, x, y, mw) {
       return mw === undefined ? ft.call(this, tx(String(t)), x, y) : ft.call(this, tx(String(t)), x, y, mw);
     };
-    if (root.CanvasGradient) { var acs = root.CanvasGradient.prototype.addColorStop; root.CanvasGradient.prototype.addColorStop = function (o, c) { return acs.call(this, o, typeof c === 'string' ? mapColor(c.trim(), 'bg') : c); }; }
+    if (root.CanvasGradient) { var acs = root.CanvasGradient.prototype.addColorStop; root.CanvasGradient.prototype.addColorStop = function (o, c) { return acs.call(this, o, typeof c === 'string' ? (c.charAt(0) === '=' ? c.slice(1) : mapColor(c.trim(), 'bg')) : c); }; }
   }
   patchCanvas();
 

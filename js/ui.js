@@ -904,7 +904,9 @@
     }
     function sayLine(ln) {
       var who = D.CHARS[ln[0]]; actor(ln[0]);
-      el.querySelector('#sPort').src = who.img; el.querySelector('#sName').textContent = who.name; type(D.g(ln[1]));
+      var emo = D.emoImg && D.emoImg(ln[0], D.g(ln[1]));   // 0.9.2: портрет с эмоцией, если тема его даёт
+      if (emo) { var ai = el.querySelector('.actor.on img'); if (ai) ai.src = emo; }
+      el.querySelector('#sPort').src = emo || who.img; el.querySelector('#sName').textContent = who.name; type(D.g(ln[1]));
     }
     var done = false, started = false;
     function show() {

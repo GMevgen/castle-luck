@@ -182,6 +182,56 @@
       drawLabels(now);
     }
     function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    /* 0.9.2 v2: вывеска в духе советского ретрофутуризма (тема задаёт iso.label.sign = 'neon'): латунная рамка со скошенными углами,
+       эмалевая плашка, объёмные буквы с неоновой подсветкой и красная звёздочка. Шрифт — LBL.signFont (OFL, с кириллицей). */
+    var SFONT = (LBL && LBL.signFont) || LFONT;
+    if (LBL && LBL.sign && document.fonts && document.fonts.load) try { document.fonts.load('16px ' + SFONT); document.fonts.load('600 14px ' + LFONT); } catch (e) {}
+    function chamfer(x, y, w, h, c) { ctx.beginPath(); ctx.moveTo(x + c, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h - c); ctx.lineTo(x + w - c, y + h); ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.lineTo(x, y + c); ctx.closePath(); }
+    function star5(cx, cy, r) { ctx.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; ctx.lineTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); } ctx.closePath(); }
+    function neonSign(m, t, sub, s, fs, now) {
+      var can = m.can && !m.job && !m.locked, txt = (m.locked ? m.name : t).toUpperCase(), F = fs + 1;
+      ctx.font = F + 'px ' + SFONT; if ('letterSpacing' in ctx) ctx.letterSpacing = '0.5px';
+      var tw = ctx.measureText(txt).width, w = tw + 34 + (can ? 18 : 0), h = F + 12, x = s[0] - w / 2, y = s[1], c = 5;
+      var flick = m.locked ? 0 : 0.85 + 0.15 * Math.sin(now / 260 + (p0(m.id) * 7));
+      ctx.save();
+      ctx.shadowColor = '=rgba(0,0,0,.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+      var gb = ctx.createLinearGradient(0, y, 0, y + h); gb.addColorStop(0, '=#f3dc97'); gb.addColorStop(0.45, '=#c9a24a'); gb.addColorStop(1, '=#6e5220');
+      chamfer(x - 2, y - 2, w + 4, h + 4, c + 1); ctx.fillStyle = gb; ctx.fill();
+      ctx.shadowColor = '=rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      var gf = ctx.createLinearGradient(0, y, 0, y + h);
+      if (m.locked) { gf.addColorStop(0, '=#3a4247'); gf.addColorStop(1, '=#1d2326'); } else { gf.addColorStop(0, '=#263b47'); gf.addColorStop(0.5, '=#16252e'); gf.addColorStop(1, '=#0d161c'); }
+      chamfer(x, y, w, h, c); ctx.fillStyle = gf; ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = m.locked ? '=rgba(160,170,170,.35)' : m.job ? '=rgba(124,196,255,.9)' : '=rgba(95,240,224,' + (0.55 * flick).toFixed(2) + ')'; chamfer(x + 2.5, y + 2.5, w - 5, h - 5, c - 1.5); ctx.stroke();
+      ctx.fillStyle = '=rgba(255,255,255,.10)'; ctx.fillRect(x + c, y + 1.5, w - 2 * c, 1);
+      star5(x + 12, y + h / 2, 5); ctx.fillStyle = m.locked ? '=#6d6f6f' : '=#e0372a'; ctx.fill(); ctx.lineWidth = 0.8; ctx.strokeStyle = '=#f3dc97'; ctx.stroke();
+      var tx = x + 21 + tw / 2, ty = y + h / 2 + 1;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '=#4a3410'; ctx.fillText(txt, tx + 1, ty + 1.5);                       // объём: «выдавленный» латунный край
+      if (m.locked) { ctx.fillStyle = '=#9aa7a8'; ctx.fillText(txt, tx, ty); }
+      else {
+        ctx.shadowColor = m.job ? '=rgba(124,196,255,.95)' : '=rgba(95,240,224,.95)'; ctx.shadowBlur = 9 * flick;
+        ctx.fillStyle = m.job ? '=#dff1ff' : '=#eafffb'; ctx.fillText(txt, tx, ty); ctx.shadowBlur = 4 * flick; ctx.fillText(txt, tx, ty);
+        ctx.shadowBlur = 0; ctx.shadowColor = '=rgba(0,0,0,0)';
+      }
+      if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+      if (can) { ctx.beginPath(); ctx.arc(x + w - 13, y + h / 2, 7, 0, 6.283); ctx.fillStyle = '=#2f9e5a'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = '=#f3dc97'; ctx.stroke(); ctx.fillStyle = '=#fff'; ctx.font = '900 9px sans-serif'; ctx.fillText('▲', x + w - 13, y + h / 2 + 0.5); }
+      var yy = y + h + 5;
+      if (m.job && m.job.active) {
+        var k = Math.min(1, Math.max(0, (now - m.job.start) / Math.max(1, m.job.end - m.job.start))), bw = Math.max(64, w * 0.8);
+        rr(s[0] - bw / 2, yy, bw, 7, 2); ctx.fillStyle = '=rgba(13,22,28,.8)'; ctx.fill();
+        rr(s[0] - bw / 2 + 1, yy + 1, Math.max(5, (bw - 2) * k), 5, 2); ctx.fillStyle = '=#5ff0e0'; ctx.fill();
+        sub = '🔨 → ' + m.job.to + ' · ' + api.fmtTime(m.job.end - now); yy += 10;
+      }
+      if (m.locked && !sub) sub = 'Откроется на ' + m.unlock + ' ур.';
+      if (sub) {
+        ctx.font = '600 ' + (fs - 1) + 'px ' + LFONT;
+        var sw = ctx.measureText(sub).width + 14; chamfer(s[0] - sw / 2, yy, sw, fs + 4, 3); ctx.fillStyle = m.locked ? '=rgba(27,42,51,.88)' : '=rgba(198,42,31,.94)'; ctx.fill();
+        ctx.lineWidth = 1; ctx.strokeStyle = '=rgba(243,220,151,.8)'; ctx.stroke();
+        ctx.fillStyle = '=#fff4dc'; ctx.fillText(sub, s[0], yy + (fs + 4) / 2 + 0.5);
+      }
+      ctx.restore();
+    }
+    function p0(id) { var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997; return h / 997; }
     function drawLabels(now) {
       if (window.__noIsoLabels) return;   // 0.7: для снимков-превью стилей
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -194,6 +244,7 @@
         if (m.locked) sub = 'Откроется на ' + m.unlock + ' ур.';
         else if (m.job && !m.job.active) sub = 'в очереди → ' + m.job.to;
         else if (!m.job && m.lvl <= 0) sub = m.can ? 'Можно построить' : 'Не построено';
+        if (LBL && LBL.sign === 'neon') { neonSign(m, t, sub, s, fs, now); return; }
         ctx.font = '800 ' + fs + 'px ' + LFONT;
         var w = ctx.measureText(t).width + 18 + (m.can && !m.job && !m.locked ? 18 : 0), h = fs + 10, x = s[0] - w / 2, y = s[1];
         rr(x, y, w, h, h / 2); ctx.fillStyle = m.locked ? lc('lockBg', 'rgba(70,58,46,.82)') : lc('bg', 'rgba(251,244,228,.94)'); ctx.fill();
