@@ -45,6 +45,30 @@
     });
     root.document.addEventListener('visibilitychange', function () { if (!root.document.hidden && ctx && ctx.state !== 'running' && unlocked) try { ctx.resume(); } catch (e) { } });
   }
+  /* 0.9.3: тихая процедурная музыка (без файлов): мягкие аккорды и редкая мелодия на пентатонике, своя громкость.
+     Планировщик просыпается раз в 250 мс и ставит ноты на ~1 с вперёд; при скрытой вкладке и выключенном звуке молчит. */
+  var mOn = false, mGain = null, mTimer = 0, mNext = 0, mStep = 0;
+  var CH = [[220, 277.2, 329.6], [196, 246.9, 293.7], [174.6, 220, 261.6], [196, 246.9, 329.6]], PENTA = [440, 493.9, 554.4, 659.3, 740, 880];
+  function mNote(c, f, t, dur, vol, type) {
+    var o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.5, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(mGain); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function mTick() {
+    var c = ctx; if (!mOn || !c || c.state !== 'running' || !enabled || (root.document && root.document.hidden)) return;
+    if (!mGain) { mGain = c.createGain(); mGain.gain.value = 0.16; mGain.connect(master); }
+    if (mNext < c.currentTime) mNext = c.currentTime + 0.1;
+    while (mNext < c.currentTime + 1.0) {
+      var bar = Math.floor(mStep / 8) % CH.length, beat = mStep % 8, ch = CH[bar];
+      if (beat === 0) ch.forEach(function (f, i) { mNote(c, f / 2, mNext + i * 0.03, 3.6, 0.05, 'triangle'); });
+      if ((beat === 2 || beat === 5 || beat === 7) && Math.random() < 0.7) mNote(c, PENTA[(Math.random() * PENTA.length) | 0], mNext, 0.9, 0.035, 'sine');
+      mStep++; mNext += 0.45;
+    }
+  }
+  CL.Music = {
+    set: function (v) { mOn = !!v; if (mOn) ac(); clearInterval(mTimer); mTimer = 0; if (mOn) { mTimer = setInterval(mTick, 250); mTick(); } },
+    on: function () { return mOn; }
+  };
   CL.Sfx = {
     setEnabled: function (v) { enabled = !!v; },
     unlock: unlock,

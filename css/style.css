@@ -521,7 +521,6 @@ textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .tp-soon{display:grid;place-items:center;font-weight:900;font-size:13px;color:#fff;text-transform:uppercase;letter-spacing:1px}
 .tp-soon span{padding:3px 10px;border-radius:10px;background:rgba(0,0,0,.35)}
 .tp-monet{background:radial-gradient(circle at 30% 70%,#7ad957 0 30%,transparent 31%),radial-gradient(circle at 75% 80%,#5cc144 0 28%,transparent 29%),linear-gradient(#7fd0ff 0 55%,#66c94a 55%)}
-.tp-atomic{background:radial-gradient(circle at 50% 46%,#c62a1f 0 15%,transparent 16%),repeating-conic-gradient(from 0deg at 50% 46%,#f1e6cc 0 10deg,#e9d9b4 10deg 20deg),#f1e6cc}
 .tp-pencil{background:repeating-linear-gradient(115deg,#2a241c 0 6px,#3a3228 6px 7px),radial-gradient(circle at 70% 30%,rgba(230,150,60,.35),transparent 40%),#221d16}
 .whatsnew{text-align:left}
 .whatsnew h2{text-align:center}
@@ -576,3 +575,42 @@ textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 @keyframes tflyc{0%{transform:translateY(0) scale(.6);opacity:1}100%{transform:translateY(-48px) scale(1.2);opacity:0}}
 .tdres{padding:8px 0}
 .tdres .got{font:800 32px var(--hand);color:#ffe7a0;text-shadow:0 2px 0 #000}
+/* 0.9.3: «Карандаш» — статичный слой штриховки поверх всего интерфейса (js/fx-hatch.js) */
+.hatch-fx{position:absolute;left:0;top:0;width:100%;height:100%;z-index:150;pointer-events:none}  /* без will-change: отдельный слой композитора на телефоне без GPU-запаса стоил ~½ FPS (замер 0.9.3) */
+/* 0.9.3: реплики жителей */
+.toast.bark{align-items:flex-start;text-align:left}
+.toast.bark img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
+.toast.bark .bark-n{display:block;font-size:11px;letter-spacing:.5px;text-transform:uppercase;opacity:.8}
+/* 0.9.3: компактные настройки (390×844 без прокрутки) */
+.set-ov .dialog{padding:12px 12px 10px;max-height:96%}
+.set-ov .dialog h2.set-h{margin:0 0 8px;font-size:22px}
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.set-t{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 8px;border-radius:12px;border:1.5px solid rgba(120,90,50,.35);background:rgba(255,255,255,.35);color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.set-t i{font-style:normal;font-size:17px;width:22px;text-align:center}
+.set-t span{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-t b{font-size:11px;padding:2px 7px;border-radius:9px;background:rgba(0,0,0,.16);color:inherit;opacity:.85}
+.set-t.on{border-color:var(--gold,#d9a441);background:rgba(217,164,65,.16)}
+.set-t.on b{background:var(--good,#3c9a2f);color:#fff}
+.set-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px}
+.set-l{flex:none;font-weight:700}
+.set-seg{flex:1;display:flex;border:1.5px solid rgba(120,90,50,.35);border-radius:12px;overflow:hidden}
+.set-seg button{flex:1;padding:8px 2px;border:0;background:transparent;color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
+.set-seg button+button{border-left:1px solid rgba(120,90,50,.25)}
+.set-seg button.on{background:var(--gold,#d9a441);color:#fff;font-weight:800}
+.set-2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.set-b{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;border:1.5px solid rgba(120,90,50,.35);background:rgba(255,255,255,.35);color:inherit;font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer;min-width:0}
+.set-b.wide{width:100%;margin-top:6px}
+.set-b i{font-style:normal;font-size:20px}
+.set-b span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-b small{display:block;font-size:10.5px;font-weight:600;opacity:.7;letter-spacing:.3px}
+.set-3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.set-3 button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:12px;border:1.5px solid rgba(120,90,50,.3);background:rgba(255,255,255,.3);color:inherit;font:inherit;font-size:16px;cursor:pointer}
+.set-3 button span{font-size:11.5px;font-weight:700}
+.set-3 button.bad span{color:var(--bad,#b03a2e)}
+.set-v{margin:8px 0 0}
+.set-ov .dialog>div:last-child{margin-top:8px!important}
+/* 0.9.3: обучение — прогресс, символы, место подсказки рядом с целью */
+.tut-box.at-pos{position:absolute}
+.tut-pr{height:4px;border-radius:3px;background:rgba(160,120,74,.25);margin:3px 0 2px;overflow:hidden}
+.tut-pr i{display:block;height:100%;background:linear-gradient(90deg,#d9a441,#8f2a1a);border-radius:3px}
+.tut-sym{width:40px;height:40px;float:left;margin:0 8px 2px 0;border-radius:10px;object-fit:cover}

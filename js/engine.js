@@ -39,7 +39,8 @@
       daily: null, login: { last: null, streak: 0, pending: false },
       story: { ch: 1, base: {}, seen: 0, finished: false },
       ach: {}, event: { inst: -1, items: 0, stage: 0 },
-      bet: 1, settings: { sound: true, turbo: false },
+      bet: 1, settings: { sound: true, turbo: false, music: false, vibro: true, hatch: true, barks: true },   // 0.9.3: музыка, вибрация, штриховка, реплики
+      barks: {},   // 0.9.3: номер последней реплики жителей по каждому событию (без повторов подряд)
       hero: { g: 'm', chosen: false, name: '', named: false },   // 0.9: имя персонажа (named — экран создания уже показан)        // v0.6: пол героя (выбирается при первом запуске)
       tut: { done: false, step: 0, news: false },   // v0.6: обучение с вороном
       pity: { since: 0, target: null },       // скрытый счётчик джекпота (в интерфейсе не показывается)
@@ -109,6 +110,8 @@
     if (v > D.SAVE_VERSION) throw new Error('Сохранение из более новой версии игры (' + v + ')');
     if (o.theme === 'cpencil') o.theme = 'pencil';
     if (o.theme === 'toon' || o.theme === 'dark') o.theme = 'anime';   // 0.9: стили удалены → «Аниме»
+    if (o.theme === 'atomic') o.theme = 'anime';   // 0.9.3: «Атомное сердце» удалено → «Аниме»
+    if (o.theme != null && !/^(anime|cyber|pencil|monet)$/.test(o.theme)) o.theme = 'anime';   // 0.9.3: любой неизвестный стиль → «Аниме»
     if (o.toon) { if (o.toon.dig && !o.dig) o.dig = o.toon.dig; delete o.toon; }   // 0.9: деревни 0.8 и питомец удалены, раскопки остаются
     // дозаполнение недостающих полей (forward-compatible)
     var fresh = E.newState(now);

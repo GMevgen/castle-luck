@@ -28,7 +28,7 @@
   U.ACT.xgive = function (d) {
     var r = T.exchange(st(), d.id, U.now()); U.closeModal();
     if (!r.ok) { U.toast(r.reason); return; }
-    U.toast('Обмен: отдана «' + U.esc(D.CARD_BY_ID[r.got.gave].name) + '»', npc().img); U.cardPop(r.got); U.refreshAll();
+    U.toast('Обмен: отдана «' + U.esc(D.CARD_BY_ID[r.got.gave].name) + '»', npc().img); U.cardPop(r.got); U.refreshAll(); setTimeout(function () { if (window.CLB) CLB.say('trade', { force: true }); }, 1200);
   };
   U.ACT.xno = function () { T.decline(st(), U.now()); U.closeModal(); U.toast(npc().name + ' ушёл. Приходите завтра!', npc().img); U.refreshAll(); };
 
@@ -42,7 +42,7 @@
     if (!C.on() || !onSlot) return;
     if (r.swordAttack > 0) fx('atk', 'img/sym/9.webp', 'АТАКА!');
     if (r.shieldWin) fx('shd', 'img/sym/5.webp', '+1 КУПОЛ');
-    if (r.raidDig) { U.setAuto(false); fx('raid', 'img/sym/4.webp', 'НАБЕГ!'); setTimeout(C.openDig, 1200); }
+    if (r.raidDig) { U.setAuto(false); fx('raid', 'img/sym/4.webp', 'НАБЕГ!'); if (window.CLB) CLB.say('raid', { force: true }); if (U.haptic) U.haptic(80); setTimeout(C.openDig, 1200); }
   };
   function rivalInfo(g) {
     var r0 = D.RIVAL_BY_ID[g.rival] || {}, ch = D.CHARS[r0.who] || {};

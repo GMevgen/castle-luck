@@ -53,7 +53,7 @@
     if (r.swordLocked) U.toast('⚔ Мечи! Атаки на соседей откроются на ' + D.RAID.unlock + ' уровне.', 'img/sym/9.webp');
     if (r.swordCoins) U.toast('⚔ Атак уже ' + D.RAID.maxCharges + ' — лишние мечи переплавлены в +' + U.fmt(r.swordCoins) + ' монет', 'img/sym/9.webp');
     if (r.swordAttack && onSlot) {   // как в «Монеточке»: мечи сразу ведут к выбору цели
-      U.setAuto(false); U.S.win(); U.toast('⚔ Три меча — атака!', 'img/sym/9.webp');
+      U.setAuto(false); U.S.win(); U.toast('⚔ Три меча — атака!', 'img/sym/9.webp'); if (window.CLB) CLB.say('attack', { force: true }); if (U.haptic) U.haptic(80);
       setTimeout(function () { if (!document.querySelector('.mg') && !U.modalCount()) chooseScreen(); }, 900);
     }
     if (r.raidShield) U.toast('🛡 Новый щит — теперь набег соседа отскочит.', 'img/sym/7.webp');
@@ -128,7 +128,7 @@
       if (e.target.dataset.x === 'done') { el.remove(); U.refreshAll(); return; }
       var b = e.target.closest('.vb'); if (!b || busy || b.disabled) return;
       var r = X.attack(s, id, +b.dataset.i, U.rng, U.now(), rev); if (!r.ok) { U.toast(r.reason); return; }
-      busy = true; after(); U.saveNow && U.saveNow();
+      busy = true; after(); U.saveNow && U.saveNow(); if (!r.blocked) setTimeout(function () { if (window.CLB) CLB.say('attackDone', { force: true }); }, 900); if (U.haptic) U.haptic(r.blocked ? 25 : 70);
       var vil = $('.vil', el), sw = document.createElement('img'); sw.src = 'img/ui/sword.webp'; sw.className = 'atk-sword';
       sw.style.left = b.style.left; sw.style.top = b.style.top; vil.appendChild(sw);
       setTimeout(function () {

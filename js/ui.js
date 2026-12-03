@@ -108,10 +108,16 @@
   function enqueue(fn) { queue.push(fn); if (queue.length === 1) fn(); }
   function dequeue() { queue.shift(); if (queue.length) setTimeout(queue[0], 120); }
   function queuedDialog(html, buttons) { enqueue(function () { var m = dialog(html, buttons); m.onClose = dequeue; }); }
-  function toast(html, img) {
-    var t = document.createElement('div'); t.className = 'toast'; t.innerHTML = (img ? '<img src="' + img + '">' : '') + '<span>' + html + '</span>';
+  function toast(html, img, opt) {   // 0.9.3: opt.cls / opt.ms — реплики жителей держатся дольше
+    opt = opt || {};
+    var t = document.createElement('div'); t.className = 'toast' + (opt.cls ? ' ' + opt.cls : ''); t.innerHTML = (img ? '<img src="' + img + '">' : '') + '<span>' + html + '</span>';
     var box = $('#toasts'); box.appendChild(t); while (box.children.length > 4) box.removeChild(box.firstChild);
-    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 2900);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, opt.ms || 2900);
+  }
+  /* 0.9.3: вибрация (Настройки → Вибрация). В APK — через мост Android, в браузере — navigator.vibrate, если есть */
+  function haptic(ms) {
+    if (!state || state.settings.vibro === false) return;
+    try { if (window.AndroidBridge && AndroidBridge.vibrate) AndroidBridge.vibrate(Array.isArray(ms) ? ms.reduce(function (a, b) { return a + b; }, 0) : ms | 0); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { }
   }
 
   /* ---------- награды ---------- */
@@ -403,6 +409,7 @@
       auto = false; updateSlotUI(); S.error();
       var d = E.derived(state);
       toast('Не хватает энергии. +1 через ' + fmtTime(state.energyT + d.regenMs - now()) + (state.bet > 1 ? ' — или уменьшите ставку' : ''), IC.energy);
+      if (window.CLB) CLB.say('energy', { force: true }); haptic(30);
       return;
     }
     spinning = true; coinOffset = r.coins; save();
@@ -467,8 +474,9 @@
     lastWin = parts.join(' ');
     if (onSlot) $('#winline').innerHTML = lastWin;
     var big = r.coins >= 12 * d.B * r.bet;
-    if (line.jackpot) { bigWin('ДЖЕКПОТ!', r.coins); S.bigWin(); }
-    else if (line.triple || big) { if (big) bigWin(line.triple ? 'Три в ряд!' : 'Крупный выигрыш!', r.coins); S.win(); }
+    if (line.jackpot) { bigWin('ДЖЕКПОТ!', r.coins); S.bigWin(); haptic([60, 40, 120]); }
+    else if (line.triple || big) { if (big) bigWin(line.triple ? 'Три в ряд!' : 'Крупный выигрыш!', r.coins); S.win(); haptic(50); }
+    if ((line.jackpot || big || (line.triple && r.coins > 0)) && !r.swordAttack && !r.raidDig) if (window.CLB) CLB.say('win');
     else if (r.coins > 0) S.coin();
     if (r.coins > 0 && onSlot) coinBurst(Math.min(18, 4 + Math.floor(r.coins / (d.B * r.bet))));
     r.cards.forEach(function (c) {
@@ -477,6 +485,7 @@
       else toast((c.isNew ? 'Новая карта: ' : 'Карта: ') + esc(k.name) + ' <span style="color:' + D.RARITY[k.r].ink + '">(' + D.RARITY[k.r].name.toLowerCase() + ')</span>', k.img);
       if (c.completed) { auto = false; showCollectionDone(c.completed); }
     });
+    if (r.cards.some(function (c) { return c.isNew; }) && !r.swordAttack && !r.raidDig) if (window.CLB) CLB.say('card');
     // предметы события летят в шкалу; заполненные этапы — награда сразу
     if (onSlot && r.eventItems) flyItems(r, function () { updateEvBar(); stageRewards(r.eventStages); });
     else { updateEvBar(); stageRewards(r.eventStages); }
@@ -484,7 +493,7 @@
     if (window.CLT) CLT.afterSpin(r, onSlot);
     if (r.cards.length) S.card();
     if (r.chest != null) toast(r.chestSlot >= 0 ? D.CHESTS[r.chest].name + ' получен!' : 'Нет места для сундука — он превращён в монеты', D.CHESTS[r.chest].img);
-    if (r.levelUps) { auto = false; showLevelUps(r.levelUps); }
+    if (r.levelUps) { auto = false; showLevelUps(r.levelUps); if (window.CLB) CLB.say('level', { force: true }); }
     if (line.jackpot) auto = false;
   }
   function stageRewards(list) {
@@ -494,7 +503,7 @@
       if (g.energy) parts.push('+' + g.energy + ' энергии'); if (g.coins) parts.push('+' + fmt(g.coins) + ' монет'); if (g.mana) parts.push('+' + g.mana + ' маны'); if (g.keys) parts.push('+' + g.keys + ' кл.');
       if (st.reward.chest != null) parts.push(D.CHESTS[st.reward.chest].name.toLowerCase());
       if (g.cards && g.cards.length) parts.push(g.cards.length + ' ' + plural(g.cards.length, 'карта', 'карты', 'карт') + ' события');
-      toast('Этап ' + st.stage + ' шкалы пройден! ' + parts.join(', '), IC.energy); S.win();
+      toast('Этап ' + st.stage + ' шкалы пройден! ' + parts.join(', '), IC.energy); S.win(); if (window.CLB) CLB.say('event');
       (g.cards || []).forEach(function (c) { cardPop(c); if (c.completed) showCollectionDone(c.completed); });
     });
   }
@@ -955,6 +964,7 @@
   function pumpScenes() {
     if (sceneOpen || spinning || modalStack.length || queue.length || $('.viewer') || popBusy || tutOpen) return;
     if (!state.hero.chosen) return;
+    if (state.tut.done && !state.tut.v093) { state.tut.v093 = true; save(); toast('Новое обучение: все механики по шагам — Настройки → Обучение', 'img/guide/raven.webp'); }   // 0.9.3: старых игроков в тур не тянем
     if (state.tut.news) { state.tut.news = false; save(); toast('Новое в ' + D.APP_VERSION + ': обучение с вороном Карром и выбор героя/героини — в Настройках', 'img/guide/raven.webp'); }
     var id = E.takeScene(state); if (!id) { if (!state.tut.done && state.scenes.seen.ch_1) startTutorial(); else if (state.tut.done && !state.tut.x2 && state.level >= 2) startTutorial(0, 'x2'); else if (state.tut.done && state.tut.x2 && !state.tut.x3 && state.level >= 2) startTutorial(0, 'x3'); return; }
     save();
@@ -1003,91 +1013,125 @@
     return m;
   }
   /* ---------- v0.6: обучение с вороном Карром ---------- */
-  var tutOpen = false;
+  /* 0.9.3: обучение — пошаговый тур с подсветкой. По очереди показывает все механики: колесо и ставку, энергию, символы,
+     мечи и атаку, копилки и набег, сундуки, события и сбор дня, остров/замок и стройку, карты и коллекции, обмен, задания,
+     события и настройки. «Далее», «Назад», «Пропустить»; повтор — Настройки → Обучение. Цель ищется по списку селекторов
+     и прокручивается в центр; если её нет на экране (стиль, уровень), шаг показывается без подсветки — тур не застревает. */
+  var SW = '<img class="tut-sym" src="img/sym/9.webp" alt="">', PIG = '<img class="tut-sym" src="img/sym/4.webp" alt="">';
   var TUT = [
-    { t: 'Кар-р! Знакомство', x: 'Я Карр — ворон замка Вальдмор и, между прочим, твой наставник. Покажу всё по одному пёрышку: что это, зачем и как этим пользоваться. Пропустить можно в любой момент, повторить — в Настройках.' },
-    { sel: '#spinBtn', t: 'Колесо Судьбы', x: 'Главная кнопка. Жми «Крутить» — три барабана остановятся, и всё, что совпало на линии, твоё: монеты, энергия, ключи, карты, сундуки. Каждое вращение тратит энергию, равную ставке.' },
-    { sel: '.betbox', t: 'Ставка', x: 'Стрелки меняют множитель: ×1, ×2, ×3… Больше ставка — больше награда, но и энергии уходит больше. Новые ставки открываются с уровнем. Не горячись — Колесо любит терпеливых.' },
-    { sel: '#top .res.energy', t: 'Энергия', x: 'Топливо для Колеса. Слева — сколько есть, после «/» — максимум. Зелёное кольцо у значка — сколько осталось до следующей единицы. Энергия копится сама, даже когда игра закрыта. Нажми на значок — покажу точное время.' },
-    { sel: '#top .res.coins', t: 'Монеты', x: 'На монеты строят и улучшают замок. «12.5K» — это 12 500, «1.2M» — 1 200 000. Лимита нет — копи сколько угодно, но лучше строй!' },
-    { sel: '#top .res.keys', t: 'Ключи', x: 'Ключи открывают сундуки сразу, без ожидания. После «/» — размер связки: лишние ключи не поместятся. Связку, как и всё хозяйство, расширяет Склад.' },
-    { sel: '#top .res.mana', t: 'Мана', x: 'Волшебная сила для заклинаний из Башни архимага: удвоить монеты, приманить карты и прочие чудеса. Копится сама, а расходуется только по твоей команде.' },
-    { sel: '#chests', t: 'Сундуки', x: 'Сюда падают сундуки с барабанов. Нажми на сундук, чтобы начать отпирание по таймеру, или открой его ключами прямо сейчас. Внутри монеты, энергия, а иногда и карты.' },
-    { sel: '#evbar', t: 'Шкала события', x: 'Во время праздников с барабанов падают особые предметы. Они наполняют шкалу над Колесом, а за каждый этап — подарок. Каждый праздник — свой предмет.' },
-    { sel: '#dbar', t: 'Дневной сбор', x: 'А это — сбор дня. Каждый день духи долины прячут в барабанах свой предмет — банки светлячков, жёлуди, перья, фонарики… Какой сегодня — видно на значке слева. Собирай — на 100 штук дадут 100 энергии, на 1 000 — тысячу, и так до 50 000! В полночь всё начинается заново, с новым предметом.' },
-    { sel: '[data-act="miniMenu"]', t: 'Мини-игры', x: 'Когда надоест крутить — сюда. «Поиск» (5 попыток в день, энергия и шанс на ультраредкую карту), и «Магический сапёр» 9×9. Монетки-мини за «Поиск» тратятся в мини-лавке.' },
-    { sel: '#reels', t: 'Меч', x: '<img src="img/sym/9.webp" style="width:44px;float:left;margin:0 8px 4px 0;border-radius:10px">Новый символ на барабанах — меч. Три меча на линии — атака на соседа. Как выпадут, я покажу всех четырёх соседей: уровень замка, казна, есть ли щит. Выбирай, к кому в гости.' },
-    { sel: '[data-act="raids"]', t: 'Набеги', x: 'Дальше — деревня соседа: коснись постройки, и меч ударит по ней. Удар уносит десятую часть его казны, разрушение — больше и ещё 2 печати. Поднятый щит 🛡 примет первый удар на себя. Соседи бьют в ответ, но твои щиты (каждые 30 вращений) держат удар, журнал помнит обидчиков, а «Отомстить» проходит сквозь любой щит и даёт ×1,5.' },
-    { sel: '#tLvl', t: 'Уровень', x: 'Кольцо вокруг цифры — опыт до следующего уровня. Новый уровень открывает ставки, постройки и коллекции. Нажми — увидишь свою летопись.' },
-    { sel: '#nav [data-to="castle"]', t: 'Замок', x: 'А теперь — самое красивое. Здесь твой замок. Пойдём посмотрим!' },
-    { screen: 'castle', sel: '#isoHost', t: 'Постройки', x: 'Карту двигают пальцем и приближают щипком. Каждая постройка что-то даёт: Склад — вместимость, Академия — быстрее энергия, Казна — доход. Нажми на постройку — житель расскажет новости, а потом откроется окно улучшения.' },
-    { screen: 'castle', sel: '#isoHud [data-act="bldList"]', t: 'Улучшения', x: 'Здесь список всех построек. Стрелка ▲ значит «можно улучшить». Улучшение стоит монет и строится по настоящему времени — даже когда игра закрыта.' },
-    { screen: 'castle', sel: '#isoHud [data-act="bqueue"]', t: 'Стройка', x: 'Очередь стройки. Строители работают по одному заказу каждый; Цитадель добавляет строителей и ускоряет работу. Хочешь быстрее — улучшай Цитадель.' },
-    { screen: 'slot', sel: '#nav [data-to="cards"]', t: 'Карты и коллекции', x: 'Карты — осколки Сердца Фортуны. Собери коллекцию целиком — получишь вечный бонус. Карты падают нечасто, так что каждая — праздник. Дубликаты меняй на печати у гнома Бруни.' },
-    { sel: '#nav [data-to="quests"]', t: 'Задания и сюжет', x: 'Главы истории, ежедневные задания и достижения. У каждой главы есть цепочка заданий из трёх частей — с диалогами, перебивками и спорами о пирогах. Выполнил часть — открывается следующая. Спойлеров от меня не жди: я ворон приличный.' },
-    { sel: '#nav [data-to="events"]', t: 'События', x: 'Праздники в долине сменяют друг друга. У каждого — своя коллекция, свой предмет для шкалы и свои бонусы. Загляни сюда, когда захочешь узнать, что сейчас празднуют.' },
-    { sel: '#top .gear', t: 'Настройки', x: 'Звук, турбо, анимация карты, катсцены у построек, выбор героя или героини — и это обучение, если захочешь повторить. Я не обижусь. Почти.' },
-    { t: 'Всё, {готов|готова}!', x: 'Крути Колесо, строй замок, собирай карты. Если что — я рядом, на самой высокой башне. Кар-р!' }
+    { k: 'hello', t: 'Кар-р! Знакомство', x: 'Я Карр, ворон замка Вальдмор и твой наставник. За пару минут покажу всё по шагу: что это, зачем и как этим пользоваться. Пропустить можно в любой момент, повторить — в Настройках.' },
+    { k: 'spin', sel: ['#spinBtn', '[data-act="spin"]'], t: 'Колесо Судьбы', x: 'Главная кнопка. Жми «Крутить»: барабаны остановятся, и всё, что совпало на средней линии, твоё — монеты, энергия, ключи, карты, сундуки.' },
+    { k: 'bet', sel: ['.betbox', '#betVal'], t: 'Ставка', x: 'Стрелки меняют множитель ×1…×10. Выше ставка — больше награда, но и энергии уходит больше. Новые ставки открываются с уровнем.' },
+    { k: 'energy', sel: ['#top .res.energy'], t: 'Энергия', x: 'Топливо для Колеса: каждое вращение тратит энергию, равную ставке. Она копится сама, даже когда игра закрыта; кольцо у значка — время до следующей единицы. Кончилась — уменьши ставку или займись замком.' },
+    { k: 'reels', sel: ['#reels', '.reels'], t: 'Символы', x: 'Три одинаковых символа на линии — крупная награда: мешок монет, молния энергии, ключи, карты, сундук. Полная таблица — кнопка «Выплаты».' },
+    { k: 'attack', sel: ['#reels', '.reels'], t: 'Мечи и атака', x: SW + 'Три меча на линии — атака! Я покажу соседей: уровень, казна, есть ли щит. Коснись постройки соседа — удар унесёт часть его монет, разрушение даст ещё и печати.' },
+    { k: 'raids', sel: ['[data-act="raids"]'], t: 'Журнал атак', x: 'Здесь соседи, журнал и месть. Соседи тоже нападают, но щит принимает первый удар, а «Отомстить» бьёт сквозь любой щит и даёт ×1,5.' },
+    { k: 'raid', sel: ['#reels', '.reels'], t: 'Копилка и набег', x: PIG + 'Три копилки на линии — набег! У соседа четыре ямы, копать можно в трёх: выбирай с умом — в одной может лежать крупный клад.' },
+    { k: 'chests', sel: ['#chests'], t: 'Сундуки', x: 'Сундуки падают с барабанов. Нажми — начнётся отпирание по таймеру, или открой сразу ключами. Внутри монеты, энергия и карты.' },
+    { k: 'event', sel: ['#evbar'], t: 'Шкала события', x: 'Во время праздников с барабанов падают особые предметы. Они наполняют шкалу, а за каждый этап — подарок.' },
+    { k: 'daily', sel: ['#dbar'], t: 'Сбор дня', x: 'Каждый день в барабанах прячется свой предмет. 100 штук — 100 энергии, дальше больше. В полночь всё начинается заново.' },
+    { k: 'castle', sel: ['#nav [data-to="castle"]'], t: 'Замок', x: 'А теперь — самое красивое: твой замок. Пойдём посмотрим!' },
+    { k: 'island', screen: 'castle', sel: ['#isoHost'], t: 'Постройки', x: 'Карту двигают пальцем и приближают щипком. Каждая постройка что-то даёт: Склад — вместимость, Академия — быстрее энергия, Казна — доход. Коснись постройки — житель расскажет новости и откроется улучшение.' },
+    { k: 'bldList', screen: 'castle', sel: ['#isoHud [data-act="bldList"]', '[data-act="bldList"]'], t: 'Улучшения', x: 'Список всех построек. ▲ значит «можно улучшить». Улучшение стоит монет и строится по настоящему времени — даже когда игра закрыта.' },
+    { k: 'bqueue', screen: 'castle', sel: ['#isoHud [data-act="bqueue"]', '[data-act="bqueue"]'], t: 'Стройка', x: 'Очередь стройки. Каждый строитель ведёт один заказ; Цитадель добавляет строителей и ускоряет работу.' },
+    { k: 'cards', screen: 'cards', sel: ['#nav [data-to="cards"]'], t: 'Карты и коллекции', x: 'Карты — осколки Сердца Фортуны. Собери коллекцию целиком — получишь вечный бонус. Дубликаты меняй на печати в лавке.' },
+    { k: 'trade', screen: 'cards', sel: ['.xch'], t: 'Обмен', x: 'Раз в сутки заходит гость с одной картой. Отдаст её только в обмен один на один — на любую твою. Не нравится — откажись, завтра придёт снова.' },
+    { k: 'quests', screen: 'quests', sel: ['#nav [data-to="quests"]'], t: 'Задания и сюжет', x: 'Главы истории, ежедневные задания и достижения. Выполнил — нажми «Забрать». За все задания дня — отдельный бонус.' },
+    { k: 'events', screen: 'events', sel: ['#nav [data-to="events"]'], t: 'События', x: 'Праздники сменяют друг друга: у каждого своя коллекция, свой предмет для шкалы и свои бонусы.' },
+    { k: 'settings', sel: ['#top .gear', '[data-act="settings"]'], t: 'Настройки', x: 'Звук, музыка, вибрация, стиль оформления, герой — и это обучение, если захочешь повторить.' },
+    { k: 'bye', t: 'Всё, {готов|готова}!', x: 'Крути Колесо, строй замок, собирай карты. Если что — я рядом, на самой высокой башне. Кар-р!' }
   ];
-  var TUT_X2 = [
-    { t: 'Кар-р! Новости', x: 'В замке перемены, и я обязан всё показать — у меня контракт. Пять новинок, по одной за раз.' }
-  ].concat(TUT.filter(function (s) { return /Дневной сбор|Мини-игры|^Меч$|Набеги|Задания и сюжет/.test(s.t); })).concat([{ t: 'Это всё!', x: 'Иди крути, сражайся и не забывай мстить барону. Умеренно. Кар-р!' }]);
-  var TUT_X3 = [{ t: 'Кар-р! К оружию!', x: 'Короткая новость, обещаю. Барабаны теперь звенят сталью.' }]
-    .concat(TUT.filter(function (s) { return /^(Меч|Набеги)$/.test(s.t); })).concat([{ t: 'Вперёд!', x: 'Крути, лови мечи и навести барона. Вежливо, но с размаха. Кар-р!' }]);
+  function tutBy(keys) { return keys.map(function (k) { return TUT.filter(function (s) { return s.k === k; })[0]; }).filter(Boolean); }
+  var TUT_X2 = [{ k: 'x2', t: 'Кар-р! Новости', x: 'В замке перемены, и я обязан всё показать — у меня контракт.' }].concat(tutBy(['daily', 'attack', 'raids', 'raid', 'quests'])).concat([{ k: 'x2e', t: 'Это всё!', x: 'Иди крути, сражайся и не забывай мстить барону. Умеренно. Кар-р!' }]);
+  var TUT_X3 = [{ k: 'x3', t: 'Кар-р! К оружию!', x: 'Короткая новость, обещаю. Барабаны теперь звенят сталью.' }].concat(tutBy(['attack', 'raid'])).concat([{ k: 'x3e', t: 'Вперёд!', x: 'Крути, лови мечи и копилки. Кар-р!' }]);
+  var tutOpen = false;
+  function tutFind(st) {
+    var list = st.sel || [];
+    for (var i = 0; i < list.length; i++) { var e = $(list[i]); if (e) { var r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return e; } }
+    return null;
+  }
   function startTutorial(from, list) {
     if (tutOpen) return; tutOpen = true; auto = false;
-    var TUT0 = TUT; if (list === 'x2') TUT = TUT_X2; if (list === 'x3') TUT = TUT_X3;
-    var i = from || 0, el = document.createElement('div'); el.className = 'tut'; $('#app').appendChild(el);
+    var STEPS = list === 'x2' ? TUT_X2 : list === 'x3' ? TUT_X3 : TUT;
+    var i = Math.max(0, Math.min(STEPS.length - 1, from || 0)), el = document.createElement('div'), seq = 0; el.className = 'tut'; $('#app').appendChild(el);
     function done(skipped) {
-      tutOpen = false; state.tut.done = true; state.tut.x2 = true; state.tut.x3 = true; state.tut.step = 0; TUT = TUT0; save(); if (el.parentNode) el.parentNode.removeChild(el);
-      if (screen !== 'slot') go('slot'); if (skipped) toast('Обучение можно пройти снова: Настройки → Обучение с вороном', 'img/guide/raven.webp');
+      tutOpen = false; state.tut.done = true; state.tut.x2 = true; state.tut.x3 = true; state.tut.v093 = true; state.tut.step = 0; save(); if (el.parentNode) el.parentNode.removeChild(el);
+      if (screen !== 'slot') go('slot'); if (skipped) toast('Обучение можно пройти снова: Настройки → Обучение', 'img/guide/raven.webp');
       setTimeout(pumpScenes, 400);
     }
+    function render(st, tg) {
+      var app = $('#app').getBoundingClientRect(), r = tg && tg.getBoundingClientRect(), hole = '', pos = '', cls = 'at-bot';
+      if (r && r.width) {
+        var p = 6, x = Math.max(2, r.left - app.left - p), y = Math.max(2, r.top - app.top - p), w = Math.min(app.width - x - 2, r.width + 2 * p), h = Math.min(app.height - y - 2, r.height + 2 * p);
+        hole = '<div class="tut-hole" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px"></div>';
+        var above = y, below = app.height - (y + h);
+        if (below >= above) { pos = 'top:' + Math.round(y + h + 8) + 'px'; cls = 'at-pos'; if (below < 190) { pos = ''; cls = 'at-top'; } }
+        else { pos = 'bottom:' + Math.round(app.height - y + 8) + 'px'; cls = 'at-pos'; if (above < 190) { pos = ''; cls = 'at-bot'; } }
+      }
+      var n = STEPS.length;
+      el.innerHTML = (hole || '<div class="tut-dim"></div>') + '<div class="tut-box ' + cls + '"' + (pos ? ' style="' + pos + '"' : '') + '><img class="tut-raven" src="img/guide/raven.webp" alt="Ворон Карр">' +
+        '<div class="tut-bub"><div class="tut-k">Карр · шаг ' + (i + 1) + ' из ' + n + '</div><div class="tut-pr"><i style="width:' + Math.round((i + 1) / n * 100) + '%"></i></div><h3>' + D.g(st.t) + '</h3><p>' + D.g(st.x) + '</p>' +
+        '<div class="tut-btns">' + (i > 0 ? '<button class="btn sec sm" data-t="back">◂</button>' : '') + '<button class="btn sec sm" data-t="skip">Пропустить</button>' +
+        '<button class="btn green sm" data-t="next">' + (i === n - 1 ? 'Начать игру!' : 'Далее ▸') + '</button></div></div></div>';
+    }
     function show() {
-      var st = TUT[i];
+      var st = STEPS[i], my = ++seq;
       if (st.screen && screen !== st.screen) go(st.screen);
+      else if (!st.screen && screen !== 'slot' && !/^#nav|^#top/.test((st.sel || [''])[0])) go('slot');
       state.tut.step = i; save();
+      el.innerHTML = '<div class="tut-dim"></div>';
       setTimeout(function () {
-        var app = $('#app').getBoundingClientRect(), tg = st.sel ? $(st.sel) : null, r = tg && tg.getBoundingClientRect(), hole = '', top = true;
-        if (r && r.width) {
-          var p = 6, x = r.left - app.left - p, y = r.top - app.top - p, w = r.width + 2 * p, h = r.height + 2 * p;
-          hole = '<div class="tut-hole" style="left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px"></div>';
-          top = (y + h / 2) > app.height / 2;   // цель внизу — подсказка сверху
-        }
-        el.innerHTML = (hole || '<div class="tut-dim"></div>') + '<div class="tut-box ' + (top ? 'at-top' : 'at-bot') + '"><img class="tut-raven" src="img/guide/raven.webp" alt="Ворон Карр">' +
-          '<div class="tut-bub"><div class="tut-k">Карр · ' + (i + 1) + ' из ' + TUT.length + '</div><h3>' + D.g(st.t) + '</h3><p>' + D.g(st.x) + '</p>' +
-          '<div class="tut-btns">' + (i > 0 ? '<button class="btn sec sm" data-t="back">◂ Назад</button>' : '') + '<button class="btn sec sm" data-t="skip">Пропустить</button>' +
-          '<button class="btn green sm" data-t="next">' + (i === TUT.length - 1 ? 'Начать игру!' : 'Дальше ▸') + '</button></div></div></div>';
-      }, st.screen ? 260 : 30);
+        if (my !== seq || !el.parentNode) return;
+        var tg = tutFind(st);
+        if (tg && tg.scrollIntoView && !tg.closest('#nav,#top')) try { tg.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) { tg.scrollIntoView(); }
+        setTimeout(function () { if (my === seq && el.parentNode) render(st, tutFind(st)); }, tg ? 120 : 0);
+      }, st.screen ? 320 : 60);
     }
     el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-t]'); if (!b) return; S.click();
       var t = b.dataset.t;
       if (t === 'skip') return done(true);
       if (t === 'back') { i = Math.max(0, i - 1); return show(); }
-      if (i >= TUT.length - 1) return done(false);
+      if (i >= STEPS.length - 1) return done(false);
       i++; show();
     });
-    if (screen !== 'slot' && !TUT[i].screen) go('slot');
     show();
   }
+  /* 0.9.3: компактные настройки — переключатели сеткой 2×N (меняются на месте, без переоткрытия окна),
+     анимация карты — три кнопки, ниже стиль, герой, обучение и мелкие пункты сеткой 3×2. Всё влезает в 390×844 без прокрутки. */
+  var SET_T = [
+    { k: 'sound', ico: '🔊', off: '🔇', t: 'Звук' }, { k: 'music', ico: '🎵', t: 'Музыка', def: false },
+    { k: 'vibro', ico: '📳', t: 'Вибрация' }, { k: 'turbo', ico: '⚡', t: 'Турбо', def: false },
+    { k: 'residents', ico: '🎬', t: 'Катсцены' }, { k: 'barks', ico: '💬', t: 'Реплики' },
+    { k: 'hatch', ico: '✏️', t: 'Штриховка', only: function () { return !!(CL.Hatch && CL.Hatch.available()); } }];
+  function setVal(t) { var v = state.settings[t.k]; return v == null ? t.def !== false : !!v; }
+  function setBtnHTML(t) { var v = setVal(t); return '<button class="set-t' + (v ? ' on' : '') + '" data-act="setT" data-k="' + t.k + '"><i>' + (v || !t.off ? t.ico : t.off) + '</i><span>' + t.t + '</span><b>' + (v ? 'вкл' : 'выкл') + '</b></button>'; }
   function settingsDialog() {
-    var s = state.settings;
-    dialog('<h2>Настройки</h2>' +
-      '<button class="btn sec wide" data-act="toggleSound">' + (s.sound ? '🔊 Звук: вкл' : '🔇 Звук: выкл') + '</button><div style="height:8px"></div>' +
-      '<button class="btn sec wide" data-act="turbo">' + (s.turbo ? '⚡ Турбо-вращение: вкл' : '⚡ Турбо-вращение: выкл') + '</button><div style="height:8px"></div>' +
-      '<button class="btn sec wide" data-act="mapFx">🏮 Анимация карты: ' + ({ high: 'полная', low: 'экономная', off: 'выкл' })[s.mapFx || 'high'] + '</button><div style="height:8px"></div>' +
-      '<button class="btn sec wide" data-act="toggleResidents">' + (s.residents === false ? '🎬 Катсцены у построек: выкл' : '🎬 Катсцены у построек: вкл') + '</button><div style="height:8px"></div>' +
-      '<button class="btn sec wide" data-act="gender">' + (state.hero.g === 'f' ? '👩' : '👦') + ' ' + D.HEROES[state.hero.g].label + ': ' + esc(D.CHARS.hero.name) + ' — сменить</button><div style="height:8px"></div>' +
-      (window.CLV07 ? CLV07.settingsHTML() : '') +
-      '<button class="btn sec wide" data-act="tutorial">🐦‍⬛ Обучение с вороном — пройти снова</button><div style="height:8px"></div>' +
-      '<button class="btn sec wide" data-act="paytable">📜 Выплаты и RTP</button><div style="height:8px"></div>' +
-      '<button class="btn sec wide" data-act="export">💾 Экспорт сохранения</button><div style="height:8px"></div>' +
-      '<button class="btn sec wide" data-act="import">📥 Импорт сохранения</button><div style="height:8px"></div>' +
-      '<button class="btn sec wide" data-act="credits">✒️ Создатели</button><div style="height:8px"></div>' +
-      '<button class="btn sec wide" data-act="reset" style="color:var(--bad)">Начать заново</button>' +
+    var s = state.settings, fx = s.mapFx || 'high', th = (CL.THEMES && CL.THEMES.byId[CL.THEMES.active]) || { name: '—' };
+    var togg = SET_T.filter(function (t) { return !t.only || t.only(); }).map(setBtnHTML).join('');
+    var m = dialog('<h2 class="set-h">Настройки</h2>' +
+      '<div class="set-grid">' + togg + '</div>' +
+      '<div class="set-row"><span class="set-l">🏮 Анимация карты</span><div class="set-seg">' + [['high', 'полная'], ['low', 'экон.'], ['off', 'выкл']].map(function (o) { return '<button data-act="setFx" data-v="' + o[0] + '"' + (fx === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="set-2"><button class="set-b" data-act="v07theme"><i>🎨</i><span><small>Стиль</small>' + esc(th.name) + '</span></button>' +
+      '<button class="set-b" data-act="gender"><i>' + (state.hero.g === 'f' ? '👩' : '👦') + '</i><span><small>' + D.HEROES[state.hero.g].label + '</small>' + esc(D.CHARS.hero.name) + '</span></button></div>' +
+      '<button class="set-b wide" data-act="tutorial"><i>🎓</i><span><small>Обучение · все механики по шагам</small>Пройти снова</span></button>' +
+      '<div class="set-3">' +
+        '<button data-act="paytable">📜<span>Выплаты</span></button><button data-act="v07history">📰<span>Что нового</span></button><button data-act="credits">✒️<span>Создатели</span></button>' +
+        '<button data-act="export">💾<span>Экспорт</span></button><button data-act="import">📥<span>Импорт</span></button><button data-act="reset" class="bad">⟲<span>Заново</span></button></div>' +
       (window.CLPlatform && CLPlatform.settingsHTML ? CLPlatform.settingsHTML() : '') +
-      '<p class="small muted">' + D.CREDITS.title + ' ' + D.APP_VERSION + ' · офлайн · сохранение v' + D.SAVE_VERSION + '<br>Без рейтингов, без покупок, без интернета.</p>', [{ t: 'Закрыть', act: 'close', cls: 'sec' }]);
+      '<p class="small muted set-v">' + D.CREDITS.title + ' ' + D.APP_VERSION + ' · сохранение v' + D.SAVE_VERSION + ' · офлайн, без покупок</p>', [{ t: 'Закрыть', act: 'close', cls: 'sec' }]);
+    m.el.classList.add('set-ov'); return m;
+  }
+  function setToggle(k) {
+    var t = SET_T.filter(function (x) { return x.k === k; })[0]; if (!t) return;
+    var v = !setVal(t); state.settings[k] = v;
+    if (k === 'sound') { S.setEnabled(v); if (CL.Music) CL.Music.set(v && state.settings.music === true); }
+    if (k === 'music' && CL.Music) { S.unlock && S.unlock(); CL.Music.set(v && state.settings.sound !== false); }
+    if (k === 'turbo') updateSlotUI();
+    if (k === 'hatch' && CL.Hatch) CL.Hatch.apply();
+    if (k === 'vibro' && v) haptic(40);
+    save();
+    var b = document.querySelector('.set-ov [data-act="setT"][data-k="' + k + '"]'); if (b) b.outerHTML = setBtnHTML(t);
   }
   function creditsDialog() { // экран «Создатели»: кто что делал
     var c = D.CREDITS;
@@ -1136,7 +1180,7 @@
       var c = state.chests[+d.i], tier = c && c.tier;
       var r = E.openChest(state, +d.i, now(), rng, !!d.keys); closeModal();
       if (!r.ok) return fail(r);
-      S.chest(); showReward(D.CHESTS[tier].name, r.loot, D.CHESTS[tier].img); refreshAll();
+      S.chest(); showReward(D.CHESTS[tier].name, r.loot, D.CHESTS[tier].img); refreshAll(); if (window.CLB) CLB.say('chest');
     },
     bld: function (d) { var b = D.BLD_BY_ID[d.id]; openSheet(b.name, function () { return buildingHTML(d.id); }); },
     bqueue: function () { openSheet('Стройка', function () { return buildQueueHTML(); }); },
@@ -1152,10 +1196,12 @@
       closeModal(); if (!first) { toast((state.hero.g === 'f' ? 'Героиня' : 'Герой') + ': ' + D.CHARS.hero.name + '. Диалоги теперь обращаются к вам как к ' + (state.hero.g === 'f' ? 'миледи' : 'милорду') + '.', D.HEROES[state.hero.g].img); settingsDialog(); }
     },
     tutorial: function () { closeAllModals(); startTutorial(); },
+    setT: function (d) { S.click(); setToggle(d.k); },
+    setFx: function (d) { state.settings.mapFx = d.v; save(); document.querySelectorAll('.set-ov [data-act="setFx"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === d.v); }); if (iso && iso.setQuality) try { iso.setQuality(d.v); } catch (e) { } },
     toggleResidents: function () { state.settings.residents = state.settings.residents === false; save(); closeModal(); settingsDialog(); },
     upgrade: function (d) {
       var r = E.upgrade(state, d.id, now()); if (!r.ok) return fail(r);
-      S.build(); toast(D.BLD_BY_ID[d.id].name + ' → ' + r.to + ': ' + (r.started ? 'стройка началась, ' + fmtTime(r.ms) : 'добавлено в очередь'), D.BLD_BY_ID[d.id].img);
+      S.build(); toast(D.BLD_BY_ID[d.id].name + ' → ' + r.to + ': ' + (r.started ? 'стройка началась, ' + fmtTime(r.ms) : 'добавлено в очередь'), D.BLD_BY_ID[d.id].img); if (window.CLB) CLB.say('build'); haptic(20);
       handleTickEvents(r.ev); refreshAll(); pumpScenes();
     },
     skipBuild: function (d) { var r = E.skipBuild(state, +d.i, now()); if (!r.ok) return fail(r); handleTickEvents(r.ev); refreshAll(); },
@@ -1187,10 +1233,10 @@
       S.level(); showReward('Глава ' + n0 + ' завершена!', r.reward, D.CHAPTERS[n0 - 1].img);
       refreshAll();
     },
-    claimDaily: function (d) { var r = E.claimDaily(state, +d.i, rng, now()); if (r.ok) { showReward('Задание выполнено!', r.reward); refreshAll(); } },
-    claimBonus: function () { var r = E.claimDailyBonus(state, rng, now()); if (r.ok) { showReward('Все задания дня!', r.reward); refreshAll(); } },
+    claimDaily: function (d) { var r = E.claimDaily(state, +d.i, rng, now()); if (r.ok) { showReward('Задание выполнено!', r.reward); if (window.CLB) CLB.say('quest'); refreshAll(); } },
+    claimBonus: function () { var r = E.claimDailyBonus(state, rng, now()); if (r.ok) { showReward('Все задания дня!', r.reward); if (window.CLB) CLB.say('quest'); refreshAll(); } },
     claimLogin: function () { if ($('.dialog [data-act="claimLogin"]')) closeModal(); var r = E.claimLogin(state, rng, now()); if (r.ok) { showReward('Награда за вход: день ' + r.day, r.reward); refreshAll(); } },
-    claimAch: function (d) { var r = E.claimAch(state, d.id, rng, now()); if (r.ok) { showReward('Достижение!', r.reward); refreshAll(); } },
+    claimAch: function (d) { var r = E.claimAch(state, d.id, rng, now()); if (r.ok) { showReward('Достижение!', r.reward); if (window.CLB) CLB.say('quest'); refreshAll(); } },
     settings: function () { settingsDialog(); },
     credits: function () { closeModal(); creditsDialog(); },
     backSettings: function () { closeModal(); settingsDialog(); },
@@ -1238,7 +1284,7 @@
   function handleTickEvents(evs) {
     (evs || []).forEach(function (ev) {
       if (ev.type === 'research') { toast('Изучено: ' + D.SKILL_BY_ID[ev.id].name + ' ' + ev.lvl, D.SKILL_BY_ID[ev.id].img); S.level(); }
-      if (ev.type === 'build') { var b = D.BLD_BY_ID[ev.id]; toast(b.name + ': ' + (ev.lvl === 1 ? 'построено!' : 'уровень ' + ev.lvl + '!') + ' +' + fmtXp(ev.xp) + ' опыта', b.img); S.build(); if (ev.levelUps) showLevelUps(ev.levelUps); }
+      if (ev.type === 'build') { var b = D.BLD_BY_ID[ev.id]; if (window.CLB) CLB.say('buildDone'); toast(b.name + ': ' + (ev.lvl === 1 ? 'построено!' : 'уровень ' + ev.lvl + '!') + ' +' + fmtXp(ev.xp) + ' опыта', b.img); S.build(); if (ev.levelUps) showLevelUps(ev.levelUps); }
       if (ev.type === 'login') loginDialog();
       if (window.CLX) CLX.onTickEvent(ev);
       if (ev.type === 'event') { buildNav(); if (screen === 'slot') renderScreen(); }
@@ -1271,7 +1317,7 @@
     }
     if (src === 'backup') toast('Основное сохранение повреждено — загружена резервная копия');
     if (state.time.rollback) toast('Часы устройства переведены назад — восстановление на паузе', IC.energy);
-    if (window.__skipIntro) { state.scenes.queue = []; state.hero.chosen = true; state.tut.done = true; state.tut.news = false; state.tut.x2 = true; state.tut.x3 = true; state.themeAsked = true; state.seenVer = D.APP_VERSION; }
+    if (window.__skipIntro) { state.scenes.queue = []; state.hero.chosen = true; state.tut.done = true; state.tut.news = false; state.tut.x2 = true; state.tut.x3 = true; state.tut.v093 = true; state.themeAsked = true; state.seenVer = D.APP_VERSION; }
     if (!state.hero.chosen || !state.hero.named) enqueue(function () { genderDialog(true); });   // 0.9: и один раз для старых сохранений — ввести имя   // v0.6: сначала — кто унаследовал замок
     if (window.CLV07) CLV07.onBoot(src);   // 0.7: «Что нового» и выбор стиля оформления (после выбора героя)
     pumpScenes();
@@ -1281,6 +1327,9 @@
     window.addEventListener('resize', function () { if (screen === 'slot') layoutReels(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { auto = false; saveNow(); } else secondTick(); });
     window.addEventListener('pagehide', saveNow);
+    if (CL.Hatch) CL.Hatch.init();   // 0.9.3: штриховка «Карандаша» (только в этом стиле)
+    if (CL.Music) CL.Music.set(state.settings.music === true && state.settings.sound !== false);
+    if (src !== 'new' && state.hero.chosen && state.tut.done) setTimeout(function () { if (!sceneOpen && !tutOpen && !modalStack.length) if (window.CLB) CLB.say('greet', { force: true }); }, 2600);
     window.__ready = true;
   }
 
@@ -1292,7 +1341,7 @@
     toast: toast, save: save, saveNow: saveNow, refreshAll: function () { refreshAll(); }, updateTop: function () { updateTop(); }, go: function (t) { go(t); },
     fmt: fmt, fmtK: fmtK, fmtTime: fmtTime, esc: esc, plural: plural, pill: pill, bar: bar, showReward: showReward, cardPop: cardPop,
     openScene: function (id, o) { openScene(id, o); }, pumpScenes: function () { pumpScenes(); }, startTutorial: function (i, list) { startTutorial(i, list); },
-    setAuto: function (v) { auto = !!v; }, modalCount: function () { return modalStack.length; }
+    setAuto: function (v) { auto = !!v; }, modalCount: function () { return modalStack.length; }, haptic: haptic, tutOpen: function () { return tutOpen; }
   };
   /* ---------- хуки для автотестов ---------- */
   window.CLGame = {
@@ -1308,6 +1357,7 @@
     back: function () {
       var v = document.querySelector('.viewer'); if (v) { v.querySelector('[data-vact="x"]').click(); return true; }
       var st = document.querySelector('.story'); if (st) { st.querySelector('#sSkip').click(); return true; }
+      var tu = document.querySelector('.tut [data-t="skip"]'); if (tu) { tu.click(); return true; }   // 0.9.3: «Назад» закрывает обучение
       if (modalStack.length) { closeModal(); return true; }
       if (screen !== 'slot') { go('slot'); return true; }
       saveNow(); return false;
