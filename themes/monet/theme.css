@@ -3,7 +3,7 @@
 @font-face{font-family:"Rubik";font-weight:300 900;src:url(fonts/rub-cyr.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap}
 @font-face{font-family:"Rubik";font-weight:300 900;src:url(fonts/rub-lat.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;font-display:swap}
 :root{--hand:"Rubik","Arial Black",sans-serif;--body:"Rubik","Trebuchet MS",Arial,sans-serif}
-html,body{background:#7fd35a}
+html,body{background:linear-gradient(#5cc1ff 50%,#2f8fe0 50%)}   /* 0.9.4: края окна — цвет шапки и таббара, а не зелёный/кремовый */
 #app{background-image:url(img/ui/castle_bg.webp)}
 #boot{background-image:url(img/ui/castle_bg.webp)}
 .vil{background-image:url(img/iso/map.webp)}
@@ -193,3 +193,41 @@ h2,.dialog h2{color:#fff!important;text-shadow:var(--olw)!important;letter-spaci
 #app.slot-deco .chests{gap:4px;margin-top:2px}
 #app.slot-deco .cslot{height:42px}
 #app.slot-deco .cslot img{inset:2px 2px 16px}
+
+/* ===== 0.9.4: сундуки в «Монеточке» — крупные, с жирным контуром, «зовут» покачиванием и блеском (только этот стиль) ===== */
+#app.slot-deco .chests{gap:6px;margin:3px 8px 0;min-height:78px}
+#app.slot-deco .cslot{position:relative;height:78px;padding:3px 3px 4px;border-radius:16px;border:3.5px solid var(--ol);background:linear-gradient(#fff6d6,#ffd36a);box-shadow:0 3px 0 var(--ol),inset 0 2px 0 rgba(255,255,255,.7);overflow:hidden;justify-content:flex-end}
+#app.slot-deco .cslot img:not(.eico){position:static;inset:auto;width:54px;height:54px;border-radius:12px;border:2.5px solid var(--ol);object-fit:cover;mix-blend-mode:normal;background:#fff7dc;box-shadow:0 2px 0 var(--ol),0 0 0 2px rgba(255,255,255,.85);margin:0 auto 3px}
+#app.slot-deco .cslot .lab{font:900 11px/1.2 var(--body);color:#fff;background:var(--ol);border:0;padding:2px 7px;border-radius:9px;text-shadow:none;max-width:100%}
+#app.slot-deco .cslot.idle{background:linear-gradient(#e9f6ff,#9fd6ff)}
+#app.slot-deco .cslot.wait{background:linear-gradient(#fff0cf,#ffb64a)}
+#app.slot-deco .cslot.wait img:not(.eico){animation:tcbreath 2.6s ease-in-out infinite}
+/* готов: зелёный блик + «зовущее» покачивание раз в ~2,4 с и проход блеска */
+#app.slot-deco .cslot.ready{background:linear-gradient(#e6ffd2,#7fe05a);border-color:var(--ol);box-shadow:0 3px 0 var(--ol),0 0 0 3px #ffe14a,0 0 18px 5px rgba(255,225,74,.9);animation:tcglow 1.4s ease-in-out infinite}
+#app.slot-deco .cslot.ready img:not(.eico){animation:tcwobble 2.4s ease-in-out infinite;transform-origin:50% 90%}
+#app.slot-deco .cslot.ready .lab{background:#2fa334;color:#fff}
+#app.slot-deco .cslot.ready::after{content:"";position:absolute;top:-10%;bottom:-10%;width:34%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);animation:tcshine 2.4s ease-in-out infinite;pointer-events:none}
+/* пустой слот: тёмная пунктирная рамка и крупный бледный силуэт сундука — видно, что тут место под сундук */
+#app.slot-deco .cslot.empty{background:rgba(31,42,74,.28);border:3px dashed #ffffffcc;box-shadow:0 3px 0 rgba(31,42,74,.55);justify-content:flex-end}
+#app.slot-deco .cslot.empty .eico{display:block;width:50px;height:50px;margin:0 auto 3px;border-radius:12px;object-fit:cover;filter:grayscale(1) brightness(1.25) contrast(.8);opacity:.5;border:2.5px dashed #fff}
+#app.slot-deco .cslot.empty .lab{background:rgba(31,42,74,.75);color:#fff!important}
+@keyframes tcwobble{0%,52%,100%{transform:none}58%{transform:rotate(-9deg) scale(1.08)}66%{transform:rotate(8deg) scale(1.08)}74%{transform:rotate(-5deg)}82%{transform:rotate(3deg)}90%{transform:none}}
+@keyframes tcshine{0%,55%{left:-50%}85%,100%{left:130%}}
+@keyframes tcglow{50%{box-shadow:0 3px 0 var(--ol),0 0 0 3px #fff3a0,0 0 26px 9px rgba(255,235,90,1)}}
+@keyframes tcbreath{50%{transform:scale(1.05)}}
+/* сундуки в наградах, тостах, плашках и окнах — с контуром, чтобы не терялись на цветном фоне */
+.toast img[src*="img/chest/"],.pill img[src*="img/chest/"],.rw img[src*="img/chest/"]{border:2px solid var(--ol);box-shadow:0 0 0 2px #fff,0 0 10px rgba(255,225,74,.9)}
+.pill img[src*="img/chest/"]{width:26px;height:26px;border-radius:8px}
+.toast img[src*="img/chest/"]{width:46px;height:46px;border-radius:12px}
+.dialog img[src*="img/chest/"][style*="150px"]{width:190px!important;height:190px!important;border-radius:22px;border:4px solid var(--ol);box-shadow:0 0 0 4px #fff,0 0 28px 8px rgba(255,225,74,.85);animation:tcbreath 2.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){#app.slot-deco .cslot *,#app.slot-deco .cslot,#app.slot-deco .cslot::after,.dialog img[src*="img/chest/"]{animation:none!important}}
+/* экран удачи влезает вместе с большими сундуками: плотнее строки кнопок, строка выигрыша и промежутки (барабаны ужимает layoutReels) */
+#app.slot-deco .slot{gap:4px}
+#app.slot-deco .row .btn{min-height:30px;height:32px;padding:0 8px;font-size:13px}
+#app.slot-deco .winline{min-height:34px;padding:0 10px}
+#app.slot-deco .winline .big{font-size:25px!important}
+@media (max-height:780px){
+  #app.slot-deco .chests{min-height:64px}#app.slot-deco .cslot{height:64px;padding:2px 3px 3px}
+  #app.slot-deco .cslot img:not(.eico){width:40px;height:40px;margin-bottom:2px}#app.slot-deco .cslot.empty .eico{width:38px;height:38px}
+  #app.slot-deco .cslot .lab{font-size:10px;padding:1px 6px}
+}

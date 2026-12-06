@@ -11,7 +11,7 @@
   --hand:Neucha,"Comic Sans MS",cursive; --body:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#c9b48c;color:var(--ink);font:500 15px/1.38 var(--body);overscroll-behavior:none}
+html,body{margin:0;height:100%;background:linear-gradient(#8f2a1a 50%,#efdfbd 50%);color:var(--ink);font:500 15px/1.38 var(--body);overscroll-behavior:none}
 body{display:flex;justify-content:center;user-select:none;-webkit-user-select:none}
 #app{position:relative;width:100%;max-width:540px;height:100%;overflow:hidden;background:var(--paper2) center/cover}  /* 0.7: картинка фона — в themes/<тема>/theme.css */
 #app::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(251,244,228,.55),rgba(251,244,228,.9));pointer-events:none}
@@ -138,6 +138,7 @@ h2{margin:6px 0 10px;font-size:26px;color:var(--red2)} h3{margin:14px 0 8px;font
 .cslot{position:relative;height:96px;border-radius:14px;background:rgba(255,250,238,.75);border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:4px;overflow:hidden}
 .cslot img{position:absolute;inset:4px 4px 22px;width:calc(100% - 8px);height:calc(100% - 26px);object-fit:contain;mix-blend-mode:multiply}
 .cslot .lab{position:relative;font-size:11.5px;font-weight:800;background:rgba(255,250,238,.95);padding:1px 6px;border-radius:7px;white-space:nowrap;border:1px solid var(--line)}
+.cslot .eico{display:none}
 .cslot.ready{border:2px solid var(--ok);box-shadow:0 0 12px rgba(46,138,79,.45)}
 .cslot.ready img{animation:bob 1s ease-in-out infinite alternate}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
@@ -225,7 +226,7 @@ h2{margin:6px 0 10px;font-size:26px;color:var(--red2)} h3{margin:14px 0 8px;font
 @keyframes gl{from{opacity:0;transform:scale(.4)}40%{opacity:1}to{opacity:.6;transform:scale(1.2)}}
 
 /* ---------- модальные окна ---------- */
-.overlay{position:absolute;inset:0;z-index:50;background:rgba(60,35,15,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;animation:fade .18s}
+.overlay{position:absolute;inset:0;z-index:50;background:rgba(60,35,15,.55);/* 0.9.4: без размытия фона (backdrop) — на iPhone оно мылило шапку и зону под вырезом */display:flex;align-items:flex-end;justify-content:center;animation:fade .18s}
 .overlay.center{align-items:center;padding:16px}
 @keyframes fade{from{opacity:0}}
 .sheet{position:relative;width:100%;max-height:92%;overflow-y:auto;background:linear-gradient(var(--paper),var(--paper2));border-top:3px solid #d9a441;border-radius:22px 22px 0 0;padding:0 14px calc(18px + var(--safe-b));animation:up .22s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -6px 20px rgba(60,30,10,.3)}
@@ -316,8 +317,10 @@ textarea{background:#fffaf0!important;color:var(--ink)!important}
 /* ---------- платформа: iPhone / PWA ---------- */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 html,body{height:100vh;height:100dvh;overflow:hidden;-webkit-touch-callout:none}
-html.ios body{position:fixed;inset:0;width:100%}
-#app{height:100vh;height:100dvh}
+/* 0.9.4: на iPhone тело прибито к окну, а высота игры — 100% тела (а не vh/dvh: в режиме «Домой» они расходятся с окном → пустая полоса снизу и сдвиг вверх) */
+html.ios,html.ios body{height:100%}
+html.ios body{position:fixed;inset:0;width:100%;overflow:hidden}
+#app{height:100%}
 #screen,.sheet,.dialog{overscroll-behavior:contain}
 textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .tilt,.kcard.live,.viewer .art{-webkit-touch-callout:none}

@@ -1,7 +1,7 @@
 /* Service Worker «Замок удачи»: кэширует ВСЕ файлы игры при первой загрузке → полная игра офлайн.
    Версия кэша = хэш содержимого; новая версия ставится в фоне и ждёт, пока игрок нажмёт «Обновить». */
 'use strict';
-var VERSION = '48683afe4370';
+var VERSION = '2d44bcf5dde9';
 var CACHE = 'castle-luck-' + VERSION;
 var ASSETS = [
 "./",
@@ -1318,6 +1318,9 @@ self.addEventListener('message', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // файлы для скачивания (APK и т.п.) всегда идут в сеть, без подмены на index.html и без кэша
+  var path = new URL(req.url).pathname;
+  if (path.indexOf('/download/') !== -1 || /\.(apk|zip)$/i.test(path)) return;
   if (req.mode === 'navigate') {
     // запуск с экрана «Домой» / перезагрузка: всегда index.html из кэша (офлайн тоже)
     e.respondWith(caches.open(CACHE).then(function (c) { return c.match('./').then(function (r) { return r || c.match('index.html'); }); }).then(function (r) { return r || fetch(req); }));

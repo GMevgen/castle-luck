@@ -106,8 +106,26 @@
     P.checkUpdate = function () { return reg ? reg.update() : Promise.resolve(); };
   }
 
+  /* 0.9.4: iPhone — (1) страница не должна «уезжать» вверх (скролл body, фокус в поле ввода, возврат из фона): всегда scrollTo(0,0);
+     (2) запасные отступы под вырез и home indicator: если в режиме «Домой» на высоком экране env(safe-area-inset-*) вдруг равны 0,
+     шапка оказалась бы под вырезом — тогда ставим 59/47 px сверху и 34 px снизу (обычно не срабатывает: env даёт реальные значения). */
+  function iosFix() {
+    var html = doc.documentElement;
+    function top() { try { root.scrollTo(0, 0); if (doc.body) doc.body.scrollTop = 0; html.scrollTop = 0; } catch (e) { } }
+    ['scroll', 'orientationchange', 'pageshow', 'focusout', 'resize'].forEach(function (t) { root.addEventListener(t, function () { setTimeout(top, t === 'focusout' ? 50 : 0); }, { passive: true }); });
+    doc.addEventListener('visibilitychange', function () { if (!doc.hidden) top(); });
+    top();
+    if (!standalone) return;
+    var pr = doc.createElement('div'); pr.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+    doc.body.appendChild(pr); var cs = root.getComputedStyle(pr), t = parseFloat(cs.paddingTop) || 0, b = parseFloat(cs.paddingBottom) || 0; doc.body.removeChild(pr);
+    var sw = Math.min(root.screen.width, root.screen.height), sh = Math.max(root.screen.width, root.screen.height);
+    P.safe = { top: t, bottom: b, fallback: false };
+    if (t === 0 && sh / sw > 2.05) {   // у iPhone с вырезом/островом отношение сторон ≥ 2,16
+      var ft = sw >= 393 ? 59 : 47; html.style.setProperty('--safe-t', ft + 'px'); html.style.setProperty('--safe-b', '34px'); P.safe = { top: ft, bottom: 34, fallback: true };
+    }
+  }
   function boot() {
-    if (isIOS) doc.documentElement.classList.add('ios');
+    if (isIOS) { doc.documentElement.classList.add('ios'); iosFix(); }
     if (standalone) doc.documentElement.classList.add('standalone');
     setupSW();
     var n = 0, iv = setInterval(function () { if (root.__ready || ++n > 40) { clearInterval(iv); setTimeout(a2hsHint, 1500); } }, 250);

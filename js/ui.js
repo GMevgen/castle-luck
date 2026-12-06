@@ -363,6 +363,19 @@
         if (room > 0) cellH = Math.min(cellH, Math.max(52, Math.floor(room / 3)));
       }
     }
+    applyCell();
+    /* 0.9.4: в «Монеточке» (slotDeco) экран без прокрутки — если последняя строка (сундуки) не влезает в экран с учётом отступов
+       под вырез и home indicator, барабаны ужимаются ступенями, пока всё не поместится (минимум 40 px на ячейку) */
+    if (slotDeco()) {
+      var scr = $('#screen'), last = $('#chests') || $('.slot .row:last-of-type');
+      for (var g = 0; scr && last && g < 14 && cellH > 40; g++) {
+        var over = last.getBoundingClientRect().bottom - (scr.getBoundingClientRect().bottom - 6);
+        if (over <= 0) break;
+        cellH = Math.max(40, cellH - Math.max(2, Math.ceil(over / 3))); applyCell();
+      }
+    }
+  }
+  function applyCell() {
     $('#reels').style.setProperty('--cell', cellH + 'px');
     [0, 1, 2].forEach(function (i) {
       $('#reel' + i).style.height = (cellH * 3) + 'px';
@@ -394,9 +407,9 @@
     box.style.setProperty('--n', n);
     for (var i = 0; i < n; i++) {
       var c = state.chests[i];
-      if (!c) { h += '<div class="cslot"><span class="lab muted">Пусто</span></div>'; continue; }
+      if (!c) { h += '<div class="cslot empty"><img class="eico" src="' + D.CHESTS[0].img + '" alt=""><span class="lab muted">Пусто</span></div>'; continue; }   // 0.9.4: иконка сундука в пустом слоте (видна в «Монеточке»)
       var ready = c.end && t >= c.end, lab = ready ? 'Открыть!' : c.end ? '🔓 ' + fmtTime(c.end - t) : '⏳ ' + fmtTime(E.chestMs(state, c.tier));
-      h += '<button class="cslot ' + (ready ? 'ready' : '') + '" data-act="chest" data-i="' + i + '"><img src="' + D.CHESTS[c.tier].img + '"><span class="lab">' + lab + '</span></button>';
+      h += '<button class="cslot t' + c.tier + ' ' + (ready ? 'ready' : c.end ? 'wait' : 'idle') + '" data-act="chest" data-i="' + i + '"><img src="' + D.CHESTS[c.tier].img + '"><span class="lab">' + lab + '</span></button>';
     }
     box.innerHTML = h;
   }

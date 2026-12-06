@@ -111,7 +111,7 @@
     ["Летний турнир", "Летний карнавал"]
   ];
   CL.ThemeData = {
-    id: "monet", title: "Монеточка", themeColor: "#3fb43c",
+    id: "monet", title: "Монеточка", themeColor: "#5cc1ff",
     names: {
      "buildings": {
       "citadel": "Мэрия",
