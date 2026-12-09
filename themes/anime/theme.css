@@ -2,3 +2,12 @@
 #app{background-image:url(img/ui/castle_bg.webp)}
 #boot{background-image:url(img/ui/castle_bg.webp)}
 .vil{background-image:url(img/iso/map.webp)}
+
+/* ===== 0.9.6 (доработка): контраст текста в новых окнах ≥ 4,5:1 ===== */
+.tdig h2{color:#ffe9c4}
+.muted{color:#6b5636}
+.stat-row .nx{color:#1d6636}
+.btn.green,.tut-bub .btn.green{background:linear-gradient(#2a6b4c,#1f5a40 55%,#174a33);border-color:#8fc7a8}
+.tut-k{color:#6b5636}
+.petq .ms.done,.ms.done{opacity:1}
+.petq .ms.done .pts,.ms.done .pts{color:#8f2a1a}

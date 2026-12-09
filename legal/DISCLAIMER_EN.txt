@@ -1,0 +1,20 @@
+DISCLAIMER
+"Castle of Luck" («Замок удачи»)
+Version 1.0 · [УКАЖИТЕ дату]
+
+All characters, places and events in the game are fictional. Any resemblance to real persons, living or dead, to real events or to real places is purely coincidental.
+
+The game is not a gambling game. Slots, bets, winnings and in-game currency exist only inside the game: they cannot be withdrawn, cashed out or exchanged for money. There are no real-money purchases. The game is not a casino, bookmaker, lottery or other gambling establishment and is not intended for play with real money.
+
+Saves, settings and the record of agreement acceptance are stored only on your device in the browser's or WebView's local storage (localStorage). The game does not collect, transmit or process personal data for the right holder: there is no sign-up, analytics, advertising, or requests to third-party servers for information about the player. The web version (a PWA on GitHub Pages) loads the game's own files in the ordinary way when online; the Android app (WebView, package com.c4rd1nal.castleluck) runs files from the APK and likewise does not send personal data to the right holder.
+
+The visual styles are inspired by well-known aesthetics. The game does not use third-party logos, trademarks or protected characters, and is not affiliated with, or endorsed by, the right holders of those aesthetics.
+
+Suggested age: 12+. The game contains simplified slots with in-game currency (no real-money wagers) and stylized combat in game form. The final age rating for store publication: [УКАЖИТЕ].
+
+The game is provided "as is", without warranties. The full terms are in the End User License Agreement (EULA).
+
+Right holder: [УКАЖИТЕ ник или ФИО]
+Email: [УКАЖИТЕ email]
+City / address: [УКАЖИТЕ город / адрес]
+Jurisdiction: [УКАЖИТЕ юрисдикцию]

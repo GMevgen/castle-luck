@@ -97,7 +97,7 @@
     id: 'cyber', title: 'Квартал удачи', themeColor: '#120c2a',
     names: {
       buildings: { citadel: 'Небоскрёб', warehouse: 'Дата-склад', academy: 'Нейроакадемия', gallery: 'Голо-галерея', market: 'Неон-рынок',
-        treasury: 'Криптобанк', library: 'Архив данных', tower: 'Серверный шпиль', forge: 'Фабрикатор' },
+        treasury: 'Криптобанк', library: 'Архив данных', tower: 'Серверный шпиль', forge: 'Фабрикатор', farm: 'Гидропоника' },
       symbols: { coin: 'Кредит', bag: 'Кейс кредитов', crown: 'Неон-корона', crystal: 'Батарея заряда', pig: 'Криптокопилка', orb: 'Нейросфера',
         cards: 'Голокарты', chest: 'Кейс', key: 'Пропуск', sword: 'Клинок' },
       spells: { gold: 'Кредитный ливень', collect: 'Вызов коллекционера', insight: 'Нейроразгон', lucky: 'Удачный алгоритм', calm: 'Стазис',

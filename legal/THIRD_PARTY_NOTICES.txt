@@ -1,0 +1,22 @@
+THIRD-PARTY NOTICES
+Castle of Luck / «Замок удачи»
+
+The game embeds the following fonts, each under the SIL Open Font License 1.1
+(https://scripts.sil.org/OFL). The fonts are bundled with the game so it can
+run offline; this notice does not change the OFL.
+
+- Neucha — Jovanny Lemonad — www/fonts/
+- Nunito — Vernon Adams and contributors — www/fonts/
+- Russo One — Jovanny Lemonad — www/themes/cyber/fonts/ (Cyberpunk style)
+- Exo 2 — Natanael Gama — www/themes/cyber/fonts/ (Cyberpunk style)
+- Amatic SC — Vernon Adams — www/themes/pencil/fonts/ (Pencil style)
+- PT Sans Narrow — ParaType — www/themes/pencil/fonts/ (Pencil style)
+- Rubik — Hubert and Fischer, Meir Sadan, Cyreal — www/themes/monet/fonts/ («Монеточка» style)
+
+The Android package (com.c4rd1nal.castleluck) displays the game in the
+device's system WebView. Chromium and other WebView components belong to
+their respective owners and are supplied by the device, not by this
+source tree. The PWA may be displayed by the user's browser.
+
+GitHub Pages may host the web version; GitHub is a trademark of GitHub, Inc.
+Android and Google are trademarks of Google LLC.

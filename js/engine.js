@@ -170,7 +170,7 @@
     d.treasuryRate = b.treasury > 0 ? d.B * (2 + 2 * b.treasury) * (1 + cb.treasury) : 0; // монет в час
     d.treasuryCapH = 3 + b.treasury;
     d.chestSlots = Math.min(6, 3 + Math.floor(b.forge / 3));
-    d.keyPrice = Math.round(d.B * 40 * Math.max(0.5, 1 - 0.04 * b.forge));
+    d.keyPrice = Math.round(d.B * D.KEY_PRICE_B * Math.max(0.5, 1 - 0.04 * b.forge));   // 0.9.6: ×20 (было B × 40)
     d.spellCdMul = Math.max(0.5, 1 - 0.04 * Math.max(0, b.tower - 1));
     d.spellPower = 1 + 0.1 * Math.max(0, b.tower - 1); // длительность заклинаний
     d.researchMul = Math.max(0.4, 1 - 0.05 * b.library);

@@ -231,3 +231,16 @@ h2,.dialog h2{color:#fff!important;text-shadow:var(--olw)!important;letter-spaci
   #app.slot-deco .cslot img:not(.eico){width:40px;height:40px;margin-bottom:2px}#app.slot-deco .cslot.empty .eico{width:38px;height:38px}
   #app.slot-deco .cslot .lab{font-size:10px;padding:1px 6px}
 }
+
+/* ===== 0.9.6 (доработка): контраст текста в новых окнах ≥ 4,5:1 ===== */
+.sheet .grab h2{color:#1f2a4a!important;text-shadow:none!important}
+.stat-row b{color:#a8240f}
+.stat-row .nx{color:#1b5e32}
+.btn.green,.tut-bub .btn.green{background:linear-gradient(#2a6b4c,#1f5a40 55%,#174a33);border-color:#8fc7a8}
+.tdres .btn{background:#8e1f10;border-color:#ffb3a3}
+.ms.done{opacity:1}
+.ms .pts{color:#a8240f}
+/* набег: светло-зелёный фон давал 1,7–3,4:1 — затемняем подложку и кладём текст на тёмную плашку */
+.tdig{background:radial-gradient(circle at 50% 40%,rgba(30,80,30,.94),rgba(8,30,10,.97))}
+.tdig .tdbox{background:rgba(6,26,10,.62);border-radius:22px;padding:14px 10px}
+.tdig .tdbox,.tdig .tdbox p,.tdig .tdhint,.tdig .tdsum,.tdig .tdsum b,.tdig .tdhero div,.tdig .tdtg b{color:#fff8e6!important}

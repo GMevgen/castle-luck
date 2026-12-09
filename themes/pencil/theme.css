@@ -25,4 +25,15 @@ h1,h2,.machine .title{font-size:1.26em}
 .tpick.on{border-color:#d08a3c;box-shadow:0 0 0 2px #d08a3c}
 .tpick i{background:#a8432c}
 /* зерно угля, потёки и тяжёлая виньетка по всему экрану */
-#app::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(115deg,rgba(0,0,0,.05) 0 1px,transparent 1px 4px),repeating-linear-gradient(88deg,rgba(255,240,210,.018) 0 2px,transparent 2px 9px),radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(8,6,4,.62) 100%)}
+#app::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(115deg,rgba(0,0,0,.05) 0 1px,transparent 1px 4px),repeating-linear-gradient(88deg,rgba(255,240,210,.018) 0 2px,transparent 2px 9px)}   /* 0.9.6: тёмная виньетка по краям убрана */
+
+/* ===== 0.9.6: контрастный текст «Карандаша» (WCAG AA ≥ 4,5:1; замер — test/contrast096.mjs) =====
+   Тёмные «чернильные» цвета на тёмной бумаге давали 1,3–1,7:1. Текстовые цвета — светлый графит с лёгким оттенком. */
+:root{--ok:#cfe8c0;--bad:#ffb8aa;--red2:#f2cfc2;--dim:#d6d0c6}
+.bcard .arrow{color:#16130f}
+#nav button.on{color:#f6d6c8}
+/* настройки: светлая подложка rgba(255,255,255,.35) на тёмной бумаге давала 2,6–3,6:1 — делаем подложку тёмной */
+.set-t,.set-b,.set-3 button{background:rgba(255,255,255,.07)!important;color:#efe9df}
+.set-t.on{background:rgba(217,164,65,.14)!important}
+.set-t.on b{background:#2b5e22;color:#fff}
+.set-t b{background:rgba(0,0,0,.35);opacity:1}

@@ -1,7 +1,7 @@
 /* Service Worker «Замок удачи»: кэширует ВСЕ файлы игры при первой загрузке → полная игра офлайн.
    Версия кэша = хэш содержимого; новая версия ставится в фоне и ждёт, пока игрок нажмёт «Обновить». */
 'use strict';
-var VERSION = '2d44bcf5dde9';
+var VERSION = '37918e2de3b7';
 var CACHE = 'castle-luck-' + VERSION;
 var ASSETS = [
 "./",
@@ -20,10 +20,12 @@ var ASSETS = [
 "js/barks.js",
 "js/data.js",
 "js/engine.js",
+"js/eula.js",
 "js/extra.js",
 "js/fx-hatch.js",
 "js/iso-fx.js",
 "js/iso.js",
+"js/legal.js",
 "js/platform.js",
 "js/rng.js",
 "js/story2.js",
@@ -32,11 +34,19 @@ var ASSETS = [
 "js/ui-extra.js",
 "js/ui-v07.js",
 "js/ui-v08.js",
+"js/ui-v096.js",
 "js/ui.js",
 "js/v08.js",
+"js/v096.js",
+"legal/DISCLAIMER_EN.txt",
+"legal/DISCLAIMER_RU.txt",
+"legal/EULA_EN.txt",
+"legal/EULA_RU.txt",
+"legal/THIRD_PARTY_NOTICES.txt",
 "manifest.webmanifest",
 "themes/anime/img/bld/academy.webp",
 "themes/anime/img/bld/citadel.webp",
+"themes/anime/img/bld/farm.webp",
 "themes/anime/img/bld/forge.webp",
 "themes/anime/img/bld/gallery.webp",
 "themes/anime/img/bld/library.webp",
@@ -233,6 +243,9 @@ var ASSETS = [
 "themes/anime/img/iso/citadel_1.webp",
 "themes/anime/img/iso/citadel_2.webp",
 "themes/anime/img/iso/citadel_3.webp",
+"themes/anime/img/iso/farm_1.webp",
+"themes/anime/img/iso/farm_2.webp",
+"themes/anime/img/iso/farm_3.webp",
 "themes/anime/img/iso/forge_1.webp",
 "themes/anime/img/iso/forge_2.webp",
 "themes/anime/img/iso/forge_3.webp",
@@ -270,6 +283,7 @@ var ASSETS = [
 "themes/anime/img/iso/warehouse_1.webp",
 "themes/anime/img/iso/warehouse_2.webp",
 "themes/anime/img/iso/warehouse_3.webp",
+"themes/anime/img/pet/hedgehog.webp",
 "themes/anime/img/port/0.webp",
 "themes/anime/img/port/1.webp",
 "themes/anime/img/port/10.webp",
@@ -347,6 +361,7 @@ var THEMES = {
 "themes/cyber/fonts/russo-lat.woff2",
 "themes/cyber/img/bld/academy.webp",
 "themes/cyber/img/bld/citadel.webp",
+"themes/cyber/img/bld/farm.webp",
 "themes/cyber/img/bld/forge.webp",
 "themes/cyber/img/bld/gallery.webp",
 "themes/cyber/img/bld/library.webp",
@@ -543,6 +558,9 @@ var THEMES = {
 "themes/cyber/img/iso/citadel_1.webp",
 "themes/cyber/img/iso/citadel_2.webp",
 "themes/cyber/img/iso/citadel_3.webp",
+"themes/cyber/img/iso/farm_1.webp",
+"themes/cyber/img/iso/farm_2.webp",
+"themes/cyber/img/iso/farm_3.webp",
 "themes/cyber/img/iso/forge_1.webp",
 "themes/cyber/img/iso/forge_2.webp",
 "themes/cyber/img/iso/forge_3.webp",
@@ -580,6 +598,7 @@ var THEMES = {
 "themes/cyber/img/iso/warehouse_1.webp",
 "themes/cyber/img/iso/warehouse_2.webp",
 "themes/cyber/img/iso/warehouse_3.webp",
+"themes/cyber/img/pet/hedgehog.webp",
 "themes/cyber/img/port/0.webp",
 "themes/cyber/img/port/1.webp",
 "themes/cyber/img/port/10.webp",
@@ -650,6 +669,7 @@ var THEMES = {
 "themes/monet/fonts/rub-lat.woff2",
 "themes/monet/img/bld/academy.webp",
 "themes/monet/img/bld/citadel.webp",
+"themes/monet/img/bld/farm.webp",
 "themes/monet/img/bld/forge.webp",
 "themes/monet/img/bld/gallery.webp",
 "themes/monet/img/bld/library.webp",
@@ -877,6 +897,9 @@ var THEMES = {
 "themes/monet/img/iso/citadel_1.webp",
 "themes/monet/img/iso/citadel_2.webp",
 "themes/monet/img/iso/citadel_3.webp",
+"themes/monet/img/iso/farm_1.webp",
+"themes/monet/img/iso/farm_2.webp",
+"themes/monet/img/iso/farm_3.webp",
 "themes/monet/img/iso/forge_1.webp",
 "themes/monet/img/iso/forge_2.webp",
 "themes/monet/img/iso/forge_3.webp",
@@ -914,6 +937,7 @@ var THEMES = {
 "themes/monet/img/iso/warehouse_1.webp",
 "themes/monet/img/iso/warehouse_2.webp",
 "themes/monet/img/iso/warehouse_3.webp",
+"themes/monet/img/pet/hedgehog.webp",
 "themes/monet/img/port/0.webp",
 "themes/monet/img/port/1.webp",
 "themes/monet/img/port/10.webp",
@@ -988,6 +1012,7 @@ var THEMES = {
 "themes/pencil/fonts/ptsnb-lat.woff2",
 "themes/pencil/img/bld/academy.webp",
 "themes/pencil/img/bld/citadel.webp",
+"themes/pencil/img/bld/farm.webp",
 "themes/pencil/img/bld/forge.webp",
 "themes/pencil/img/bld/gallery.webp",
 "themes/pencil/img/bld/library.webp",
@@ -1184,6 +1209,9 @@ var THEMES = {
 "themes/pencil/img/iso/citadel_1.webp",
 "themes/pencil/img/iso/citadel_2.webp",
 "themes/pencil/img/iso/citadel_3.webp",
+"themes/pencil/img/iso/farm_1.webp",
+"themes/pencil/img/iso/farm_2.webp",
+"themes/pencil/img/iso/farm_3.webp",
 "themes/pencil/img/iso/forge_1.webp",
 "themes/pencil/img/iso/forge_2.webp",
 "themes/pencil/img/iso/forge_3.webp",
@@ -1221,6 +1249,7 @@ var THEMES = {
 "themes/pencil/img/iso/warehouse_1.webp",
 "themes/pencil/img/iso/warehouse_2.webp",
 "themes/pencil/img/iso/warehouse_3.webp",
+"themes/pencil/img/pet/hedgehog.webp",
 "themes/pencil/img/port/0.webp",
 "themes/pencil/img/port/1.webp",
 "themes/pencil/img/port/10.webp",
@@ -1318,7 +1347,7 @@ self.addEventListener('message', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // файлы для скачивания (APK и т.п.) всегда идут в сеть, без подмены на index.html и без кэша
+  // загрузки (APK/ZIP) идут мимо SW, иначе navigate-обработчик отдаёт index.html вместо файла
   var path = new URL(req.url).pathname;
   if (path.indexOf('/download/') !== -1 || /\.(apk|zip)$/i.test(path)) return;
   if (req.mode === 'navigate') {

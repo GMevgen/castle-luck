@@ -57,7 +57,7 @@
     var units = g.spots[i], coins = 0;
     if (units > 0) coins = X.reward(s, { coinsB: units }, rng, now).coins || 0;
     g.got += coins; var done = g.left <= 0;
-    if (done) { g.done = true; s.stats.raids = (s.stats.raids || 0) + 1; }
+    if (done) { g.done = true; s.stats.raids = (s.stats.raids || 0) + 1; s.stats.digRaids = (s.stats.digRaids || 0) + 1; }   // 0.9.6: digRaids — только набеги с лопатами
     return { ok: true, coins: coins, empty: coins <= 0, done: done, total: g.got };
   };
   T.claimDig = function (s) { if (!s.dig || !s.dig.done) return { ok: false }; var t = s.dig.got; s.dig = null; return { ok: true, total: t }; };

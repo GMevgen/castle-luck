@@ -1,0 +1,102 @@
+END USER LICENSE AGREEMENT (EULA)
+"Castle of Luck" («Замок удачи»)
+Agreement version 1.0 · [УКАЖИТЕ дату]
+
+© [УКАЖИТЕ ник или ФИО]. All rights reserved.
+
+IMPORTANT. Please read this agreement carefully before running or installing the Game. By tapping "I accept", running the web version (PWA), installing the Android app, or otherwise using the Game, you confirm that you have read, understood and agree to these terms. If you do not agree, tap "Decline" and do not use the Game.
+
+DISCLAIMER
+All characters, places and events in the Game are fictional. Any resemblance to real persons, living or dead, to real events or to real places is purely coincidental.
+
+The Game is not a gambling game. Slots, bets, winnings and in-game currency exist only inside the Game: they cannot be withdrawn, cashed out or exchanged for money. There are no real-money purchases in the Game.
+
+The visual styles are inspired by well-known aesthetics. The Game does not use third-party logos and is not affiliated with, or endorsed by, the right holders of those aesthetics.
+
+1. PARTIES AND DEFINITIONS
+1.1. Licensor: [УКАЖИТЕ ник или ФИО] (the "Licensor"; the right holder's full name or entity and address are: [УКАЖИТЕ полное имя / наименование, город / адрес]).
+1.2. User — the individual who runs the web version or installs the app ("You").
+1.3. Game — the software "Castle of Luck" («Замок удачи») in all versions and forms of distribution, including:
+(a) the progressive web app (PWA) published on GitHub Pages;
+(b) the Android app that runs in the system WebView, package name com.c4rd1nal.castleluck, distributed as an APK;
+as well as source and program code, graphics, fonts, texts, story, world, characters, names, music and sounds, user interface, paytables, visual styles, documentation, and all updates and patches.
+
+2. LICENSOR'S RIGHTS
+2.1. The Game is protected by copyright and by intellectual property laws and international treaties. All rights in the Game and its components (code, graphics, texts, music, world, characters, title and look) belong to the Licensor and are reserved in full unless expressly granted in this agreement.
+2.2. The Game is licensed, not sold. Obtaining a copy, including free of charge, gives You no ownership and no exclusive rights.
+
+3. LICENSE GRANT
+3.1. Subject to this agreement, the Licensor grants You a limited, non-exclusive, non-transferable, non-sublicensable, revocable license to run and use the Game on Your devices solely for personal, non-commercial purposes.
+3.2. Within this license You may add the web version to your Home Screen as a PWA and install the official APK on your devices. You should obtain the APK and the web version only from official sources indicated by the Licensor.
+
+4. RESTRICTIONS
+Without the Licensor's prior written permission, and except where mandatory law allows otherwise, You may not:
+4.1. copy, reproduce, distribute, publish, share (including via torrents, file-hosting services and app stores), rent, sell, resell, transfer or otherwise make the Game available to third parties under Your name or as Your own product;
+4.2. use the Game commercially, including in venues for a fee or for any other gain (exception: monetizing streams, video reviews and let's plays is permitted provided the Game's title is credited, unless the Licensor withdraws this permission);
+4.3. circumvent, disable or falsify the agreement-acceptance screen or any other technical limitation of the Game;
+4.4. modify or adapt the Game, or create derivative works, for the purpose of distribution, or distribute modified copies. Client code is delivered to the device so the Game can run; that fact alone does not grant a right to copy, publish or reuse the code or assets outside the personal use permitted by this agreement;
+4.5. extract, copy or reuse any resource of the Game — graphics, fonts (except where their own licenses separately allow it), texts, music, sounds, data — separately from the Game;
+4.6. remove or alter copyright notices, marks and disclaimers;
+4.7. use the Game, its texts or materials to train, fine-tune or evaluate artificial-intelligence models, or for mass data collection (scraping);
+4.8. use cheats, bots or other tools that interfere with the Game.
+4.9. You may edit Your own save files for personal use, including through the export and import tools built into the Game.
+
+5. TITLE, STYLES AND MARKS
+5.1. The names "Замок удачи", "Castle of Luck", character names and place names are marks of the Licensor. This agreement gives You no right to use them, or confusingly similar marks, in product names, domains, accounts, stores or advertising without the Licensor's written permission.
+5.2. The Game's visual styles (including "Anime", "Cyberpunk", "Pencil", "Monetochka" / «Монеточка», and any later styles) are created in the spirit of well-known aesthetics and moods. The Game does not include third-party logos, trademarks or protected characters belonging to the right holders of those aesthetics. A resemblance in style does not mean affiliation, sponsorship, endorsement or a license from any third party.
+5.3. The names GitHub, Android, Google and other third-party products and platforms belong to their owners.
+
+6. THE GAME IS NOT GAMBLING
+6.1. The Game is an entertainment application. Slots, bets, winnings, chests, energy, coins (and other names of in-game units), mana, keys, cards, items and progress exist only inside the Game and have no cash value outside it.
+6.2. Bets and winnings cannot be withdrawn, cashed out, sold, given away for real-world value, or exchanged for money or other value outside the Game.
+6.3. There are no real-money purchases in the Game. The Licensor does not accept payments through the Game; there is no real-money in-game store and no wagering of money.
+6.4. The Game is not a casino, bookmaker, lottery or other gambling establishment and is not intended for play with real money.
+
+7. USER CONTENT
+Screenshots, videos and streams of the Game for non-commercial and review purposes are allowed provided they do not include extracted Game resources separate from gameplay and do not violate Section 4. Rights in the Game remain with the Licensor.
+
+8. UPDATES, SAVES AND DATA
+8.1. The Game may be updated (including by updating the PWA from the publication site or through a new APK); updates are covered by this agreement.
+8.2. Saves, settings, the chosen visual style and the record of agreement acceptance are stored only on Your device in the browser's or WebView's local storage (localStorage). A backup copy of the save is also stored locally. You may export and import a save with the Game's own tools. The Licensor does not keep cloud saves and has no access to Your progress.
+8.3. The Game does not collect, transmit or process personal data for the Licensor. There is no sign-up or account, no analytics, advertising, pixels or other tracking beacons, and no requests to third-party servers for information about the player.
+8.4. When the device is online, the web version (PWA) loads, and on an update may re-request, the Game's own files from the site where it is published (GitHub Pages). This is ordinary loading of the program, not collection of a profile or questionnaire. The hosting provider may keep technical access logs (for example, a network address) under its own policy; the Game does not send such information to the Licensor.
+8.5. The Android version runs in the system WebView from files packaged in com.c4rd1nal.castleluck and likewise does not send personal data to the Licensor. The device system may inspect the package when the APK is installed.
+8.6. Clearing the site's data in the browser, clearing WebView storage, or uninstalling the app erases saves unless You have already exported them.
+
+9. THIRD-PARTY COMPONENTS
+9.1. The Game includes fonts distributed under the SIL Open Font License 1.1 (including Neucha, Nunito, Russo One, Exo 2, Amatic SC, PT Sans Narrow and Rubik). The list and license details are in THIRD_PARTY_NOTICES.txt.
+9.2. Those components are distributed under their own licenses. This agreement does not limit Your rights under those licenses and does not extend Section 4 to those fonts in their original form.
+9.3. The Android app uses the system WebView (and system components, including those based on Chromium) provided by the device and its maker, not as part of the Game's source tree. The web version may be displayed by the user's browser engine.
+
+10. DISCLAIMER OF WARRANTIES
+10.1. To the maximum extent permitted by law, the Game is provided "AS IS" and "AS AVAILABLE", without warranties of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose, uninterrupted or error-free operation, preservation of data, or freedom from harmful code.
+10.2. Suggested age: 12+. The Game contains simplified slots with in-game currency (no real-money wagers) and stylized combat in game form. The final age rating for store publication: [УКАЖИТЕ]. Anyone younger than the suggested age should use the Game only with the consent of a parent or legal guardian.
+
+11. LIMITATION OF LIABILITY
+11.1. To the maximum extent permitted by law, the Licensor is not liable for indirect, incidental, special, punitive or consequential damages, lost profits, loss of data (including saves) or interruption of use, arising from the use of or inability to use the Game, even if advised of the possibility of such damages.
+11.2. The Licensor's total liability under this agreement is limited to the amount You actually paid the Licensor for the Game (if the Game is provided free of charge, that amount is zero).
+11.3. Nothing in this agreement excludes or limits liability that cannot be excluded or limited by law (in particular for intent, gross negligence, or injury to life or health), or removes consumer rights granted to You by mandatory law of Your country of residence.
+
+12. TERMINATION
+12.1. The license lasts until terminated. It terminates automatically, without notice, if You breach any term of this agreement, in particular Section 4.
+12.2. You may terminate at any time by deleting the app, the PWA shortcut and the Game's data on Your devices and by stopping use of the Game.
+12.3. Upon termination You must stop using the Game and delete any copies You have. Sections 2, 4, 5, 9–13 survive termination.
+12.4. Termination does not limit the Licensor's right to claim damages and to use other remedies, including court action and takedown requests to platforms and providers for illegal copies.
+
+13. GOVERNING LAW AND DISPUTES
+13.1. This agreement is governed by the law of: [УКАЖИТЕ юрисдикцию, например, страну/штат], without regard to conflict-of-law rules.
+13.2. Disputes are resolved by the courts at the Licensor's location: [УКАЖИТЕ суд / юрисдикцию], unless mandatory consumer-protection law provides otherwise. The parties will first try to settle disputes by negotiation.
+
+14. GENERAL
+14.1. Severability. If any provision is held invalid or unenforceable, the rest remains in force and the invalid provision is replaced by a valid one closest in meaning.
+14.2. No waiver. Failure to exercise a right is not a waiver of it.
+14.3. Entire agreement. This is the complete agreement between the parties about the Game and supersedes earlier understandings on this subject.
+14.4. Changes. The Licensor may update this agreement for future versions of the Game; material changes may require renewed acceptance. A version applies from its publication.
+14.5. Languages. This agreement is made in Russian and English; in case of discrepancy You may rely on the version in the language of Your country of residence, and in a dispute the Russian version prevails unless the law requires otherwise.
+
+15. CONTACT
+Right holder: [УКАЖИТЕ ник или ФИО]
+Email for questions, right-holder notices and infringement reports: [УКАЖИТЕ email]
+City / address: [УКАЖИТЕ город / адрес]
+
+© [УКАЖИТЕ ник или ФИО]. All rights reserved.

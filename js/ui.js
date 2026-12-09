@@ -245,7 +245,7 @@
   function renderSlot() {
     var ce = E.currentEvent(now());
     return '<div class="slot"><div class="bgimg" style="background-image:url(img/ui/castle_bg.webp)"></div>' +
-      '<button class="evstrip" data-act="go" data-to="events"><img src="' + ce.ev.banner + '"><div class="grow" style="text-align:left"><b>' + ce.ev.name + '</b><div class="small muted">' + ce.ev.bonusText + '</div></div><span class="pill">' + timerSpan(ce.end) + '</span></button>' +
+      '<button class="evstrip" data-act="go" data-to="events"><img src="' + ce.ev.banner + '"><div class="grow" style="text-align:left"><b>' + ce.ev.name + '</b><div class="small muted">' + ce.ev.bonusText + '</div></div><span class="pill">' + timerSpan(ce.end) + '</span>' + (window.CLF ? CLF.slotPill() : '') + '</button>' +
       evBarHTML(ce) + (window.CLX ? CLX.slotBarHTML() : '') +
       (slotDeco() ? decoTop(ce) : '') +
       '<div class="machine"><div class="title">✦ Колесо Судьбы ✦</div><div class="reels" id="reels">' +
@@ -681,6 +681,11 @@
         h += effRow('Мест для сундуков', a.chestSlots, nx(function (x) { return x.chestSlots; }));
         h += effRow('Время отпирания', '−' + pct(1 - a.chestTimeMul), nx(function (x) { return '−' + pct(1 - x.chestTimeMul); }));
         h += effRow('Цена ключа', fmt(a.keyPrice), nx(function (x) { return fmt(x.keyPrice); })); break;
+      case 'farm':
+        if (CL.V096) { var fy = function (l) { return D.FARM.yieldBase + Math.floor(Math.max(0, l - 1) / D.FARM.yieldEvery); }, fc = function (l) { return D.FARM.capBase + D.FARM.capPerLvl * Math.max(0, l - 1); };
+          h += effRow('Урожай с грядки', fy(lvl), nx(function () { return fy(lvl + 1); })); h += effRow('Склад урожая', fc(lvl), nx(function () { return fc(lvl + 1); }));
+          h += effRow('Созревание', fmtTime(D.FARM.growMs)); }
+        break;
     }
     return h;
   }
@@ -692,7 +697,7 @@
     if (planned > lvl) h += '<div class="card" style="border-color:var(--sky)">🔨 В очереди стройки: до ' + planned + ' уровня' + state.builds.filter(function (j) { return j.id === id && j.start != null; }).map(function (j) { return ' · готово через ' + timerSpan(j.end); }).join('') + '</div>';
     if (planned < D.BLD_MAX) {
       var tgt = planned + 1, lbl = (planned ? 'Улучшить до ' + tgt : 'Построить') + (busy >= d.builders || planned > lvl ? ' (в очередь)' : '');
-      h += '<button class="btn wide ' + (c.ok ? 'green' : 'dis') + '" data-act="upgrade" data-id="' + id + '"><img src="' + IC.coin + '">' + lbl + (c.cost ? ' · ' + fmt(c.cost) : '') + '</button>' +
+      h += '<button class="btn wide ' + (c.ok ? 'green' : 'dis') + '" data-act="upgrade" data-id="' + id + '"><img src="' + IC.coin + '">' + lbl + (c.cost ? ' · ' + fmt(c.cost) : '') + (c.crops ? ' · ' + D.FARM.crop.ico + ' ' + c.crops : '') + '</button>' +
         (c.ok ? '<div class="small muted" style="text-align:center;margin-top:6px">Время стройки: ' + fmtTime(c.ms) + '</div>' : '<div class="small bad" style="text-align:center;margin-top:6px">' + c.reason + '</div>');
     }
     if (lvl < 1 && id !== 'citadel') return h;
@@ -708,6 +713,7 @@
     }
     if (id === 'library') h += libraryPanel();
     if (id === 'tower') h += '<h3>Заклинания</h3>' + spellsList();
+    if (id === 'farm' && window.CLF) h += CLF.farmPanel();
     if (id === 'forge') h += '<div class="card"><div class="row"><img src="' + IC.key + '" style="width:56px;height:56px;border-radius:10px"><div class="grow"><b>Выковать ключ</b><div class="small muted">Ключи открывают сундуки и ускоряют исследования. У вас: ' + state.keys + '</div></div></div><div style="height:8px"></div><button class="btn wide ' + (state.coins >= d.keyPrice ? '' : 'dis') + '" data-act="craftKey"><img src="' + IC.coin + '">' + fmt(d.keyPrice) + '</button></div>';
     return h;
   }
@@ -872,6 +878,7 @@
     var h = '<div class="castle-hero" style="height:260px;background-image:url(' + ev.banner + ')"><div class="small muted" style="letter-spacing:2px;font-weight:800">СОБЫТИЕ</div><h2 style="margin:2px 0 4px;font-size:32px">' + ev.name + '</h2><div><span class="pill">⏳ До конца: ' + timerSpan(ce.end) + '</span> <span class="pill">✨ ' + ev.bonusText + '</span></div></div><div class="pad">';
     h += '<div class="card"><p style="margin-top:0">' + ev.text + '</p><p class="small" style="margin-bottom:0">Каждое вращение: <b>ставка × (1 за каждый символ «' + symName + '» + 5 за три в ряд + иногда ещё 1)</b>. Собранное наполняет <b>шкалу над Колесом Судьбы</b> — заглядывайте туда. Каждый этап сразу дарит энергию и награды. После 10-го этапа шкала продолжается бонусными этапами до конца события.</p>' +
       '<div style="height:8px"></div><button class="btn wide" data-act="go" data-to="slot">К Колесу Судьбы</button></div>';
+    if (window.CLF) h += CLF.eventsHTML();   // 0.9.6: валюта события, поле 12×12, задания питомца
     h += '<h3>Награды этапов</h3>';
     D.EVENT_BAR.forEach(function (m, i) {
       var done = b.stage > i, cur = b.stage === i;
@@ -979,7 +986,7 @@
     if (!state.hero.chosen) return;
     if (state.tut.done && !state.tut.v093) { state.tut.v093 = true; save(); toast('Новое обучение: все механики по шагам — Настройки → Обучение', 'img/guide/raven.webp'); }   // 0.9.3: старых игроков в тур не тянем
     if (state.tut.news) { state.tut.news = false; save(); toast('Новое в ' + D.APP_VERSION + ': обучение с вороном Карром и выбор героя/героини — в Настройках', 'img/guide/raven.webp'); }
-    var id = E.takeScene(state); if (!id) { if (!state.tut.done && state.scenes.seen.ch_1) startTutorial(); else if (state.tut.done && !state.tut.x2 && state.level >= 2) startTutorial(0, 'x2'); else if (state.tut.done && state.tut.x2 && !state.tut.x3 && state.level >= 2) startTutorial(0, 'x3'); return; }
+    var id = E.takeScene(state); if (!id) { if (!state.tut.done && state.scenes.seen.ch_1) startTutorial(); else if (state.tut.done && !state.tut.x2 && state.level >= 2) startTutorial(0, 'x2'); else if (state.tut.done && state.tut.x2 && !state.tut.x3 && state.level >= 2) startTutorial(0, 'x3'); else if (state.tut.done && state.tut.x3 && state.tut.x4 === false) startTutorial(0, 'x4'); return; }
     save();
     openScene(id, { onDone: function () {
       if (id === 'ch_1' && !state.tut.done) { setTimeout(startTutorial, 300); return; }
@@ -1039,7 +1046,8 @@
     { k: 'reels', sel: ['#reels', '.reels'], t: 'Символы', x: 'Три одинаковых символа на линии — крупная награда: мешок монет, молния энергии, ключи, карты, сундук. Полная таблица — кнопка «Выплаты».' },
     { k: 'attack', sel: ['#reels', '.reels'], t: 'Мечи и атака', x: SW + 'Три меча на линии — атака! Я покажу соседей: уровень, казна, есть ли щит. Коснись постройки соседа — удар унесёт часть его монет, разрушение даст ещё и печати.' },
     { k: 'raids', sel: ['[data-act="raids"]'], t: 'Журнал атак', x: 'Здесь соседи, журнал и месть. Соседи тоже нападают, но щит принимает первый удар, а «Отомстить» бьёт сквозь любой щит и даёт ×1,5.' },
-    { k: 'raid', sel: ['#reels', '.reels'], t: 'Копилка и набег', x: PIG + 'Три копилки на линии — набег! У соседа четыре ямы, копать можно в трёх: выбирай с умом — в одной может лежать крупный клад.' },
+    { k: 'raid', sel: ['#reels', '.reels'], t: 'Копилка и набег', x: PIG + 'Три копилки на линии — набег на деревню соседа! Четыре ямы, три лопаты: в трёх ямах золото, одна пустая. Кошель зависит от уровня соседа и ставки; цель — самый богатый сосед, но до первой ямы её можно сменить.' },
+    { k: 'evcur', sel: ['#evcPill', '.evstrip'], t: 'Валюта события', x: 'У каждого праздника своя валюта: ледяные звёзды, колосья, пыльца, жетоны. Падает с барабанов медленно — примерно раз в 25 вращений на ×1, чаще на высокой ставке, плюс за этапы шкалы. Остаток в конце праздника превратится в энергию.' },
     { k: 'chests', sel: ['#chests'], t: 'Сундуки', x: 'Сундуки падают с барабанов. Нажми — начнётся отпирание по таймеру, или открой сразу ключами. Внутри монеты, энергия и карты.' },
     { k: 'event', sel: ['#evbar'], t: 'Шкала события', x: 'Во время праздников с барабанов падают особые предметы. Они наполняют шкалу, а за каждый этап — подарок.' },
     { k: 'daily', sel: ['#dbar'], t: 'Сбор дня', x: 'Каждый день в барабанах прячется свой предмет. 100 штук — 100 энергии, дальше больше. В полночь всё начинается заново.' },
@@ -1051,12 +1059,17 @@
     { k: 'trade', screen: 'cards', sel: ['.xch'], t: 'Обмен', x: 'Раз в сутки заходит гость с одной картой. Отдаст её только в обмен один на один — на любую твою. Не нравится — откажись, завтра придёт снова.' },
     { k: 'quests', screen: 'quests', sel: ['#nav [data-to="quests"]'], t: 'Задания и сюжет', x: 'Главы истории, ежедневные задания и достижения. Выполнил — нажми «Забрать». За все задания дня — отдельный бонус.' },
     { k: 'events', screen: 'events', sel: ['#nav [data-to="events"]'], t: 'События', x: 'Праздники сменяют друг друга: у каждого своя коллекция, свой предмет для шкалы и свои бонусы.' },
+    { k: 'grid', screen: 'events', sel: ['#egridCard'], t: 'Поле 12×12', x: 'Мини-игра события: 144 закрытые клетки. Одна клетка — одна валюта события. Под клетками монеты, энергия, мана, ключи, карты, сундуки — или пусто. Открой всё поле — получишь главный приз, и появится новое поле.' },
+    { k: 'petq', screen: 'events', sel: ['#petqCard'], t: 'Задания питомца', x: 'Отдельная цепочка заданий события. Пройди все пять шагов — и на ферме поселится {питомец|питомец}: он сам сеет, поливает и собирает урожай, даже когда игра закрыта.' },
+    { k: 'farm', screen: 'castle', sel: ['#isoHud [data-act="bldList"]', '[data-act="bldList"]'], t: 'Ферма и урожай', x: 'Ферма — девять грядок 3×3. Посеять, полить и через 5 минут собрать урожай. Как только ферма построена, каждое улучшение построек стоит ещё и немного урожая. Пока фермы нет — урожай не нужен.' },
+    { k: 'forge', screen: 'castle', sel: ['#isoHud [data-act="bldList"]', '[data-act="bldList"]'], t: 'Ключи в Кузнице', x: 'Выковать ключ в Кузнице теперь в 20 раз дороже — ключи стали редкостью. Береги их: чаще всего ключи дают барабаны, сундуки и поле события.' },
     { k: 'settings', sel: ['#top .gear', '[data-act="settings"]'], t: 'Настройки', x: 'Звук, музыка, вибрация, стиль оформления, герой — и это обучение, если захочешь повторить.' },
     { k: 'bye', t: 'Всё, {готов|готова}!', x: 'Крути Колесо, строй замок, собирай карты. Если что — я рядом, на самой высокой башне. Кар-р!' }
   ];
   function tutBy(keys) { return keys.map(function (k) { return TUT.filter(function (s) { return s.k === k; })[0]; }).filter(Boolean); }
   var TUT_X2 = [{ k: 'x2', t: 'Кар-р! Новости', x: 'В замке перемены, и я обязан всё показать — у меня контракт.' }].concat(tutBy(['daily', 'attack', 'raids', 'raid', 'quests'])).concat([{ k: 'x2e', t: 'Это всё!', x: 'Иди крути, сражайся и не забывай мстить барону. Умеренно. Кар-р!' }]);
   var TUT_X3 = [{ k: 'x3', t: 'Кар-р! К оружию!', x: 'Короткая новость, обещаю. Барабаны теперь звенят сталью.' }].concat(tutBy(['attack', 'raid'])).concat([{ k: 'x3e', t: 'Вперёд!', x: 'Крути, лови мечи и копилки. Кар-р!' }]);
+  var TUT_X4 = [{ k: 'x4', t: 'Кар-р! Версия 0.9.6', x: 'Новостей много: набег по-новому, валюта и поле события, ферма и питомец. Покажу коротко.' }].concat(tutBy(['raid', 'evcur', 'grid', 'petq', 'farm', 'forge'])).concat([{ k: 'x4e', t: 'Вперёд!', x: 'Копай, сей, собирай. И корми питомца — шучу, он сам. Кар-р!' }]);
   var tutOpen = false;
   function tutFind(st) {
     var list = st.sel || [];
@@ -1065,10 +1078,10 @@
   }
   function startTutorial(from, list) {
     if (tutOpen) return; tutOpen = true; auto = false;
-    var STEPS = list === 'x2' ? TUT_X2 : list === 'x3' ? TUT_X3 : TUT;
+    var STEPS = list === 'x2' ? TUT_X2 : list === 'x3' ? TUT_X3 : list === 'x4' ? TUT_X4 : TUT;
     var i = Math.max(0, Math.min(STEPS.length - 1, from || 0)), el = document.createElement('div'), seq = 0; el.className = 'tut'; $('#app').appendChild(el);
     function done(skipped) {
-      tutOpen = false; state.tut.done = true; state.tut.x2 = true; state.tut.x3 = true; state.tut.v093 = true; state.tut.step = 0; save(); if (el.parentNode) el.parentNode.removeChild(el);
+      tutOpen = false; state.tut.done = true; state.tut.x2 = true; state.tut.x3 = true; state.tut.x4 = true; state.tut.v093 = true; state.tut.step = 0; save(); if (el.parentNode) el.parentNode.removeChild(el);
       if (screen !== 'slot') go('slot'); if (skipped) toast('Обучение можно пройти снова: Настройки → Обучение', 'img/guide/raven.webp');
       setTimeout(pumpScenes, 400);
     }
@@ -1130,7 +1143,8 @@
       '<button class="set-b wide" data-act="tutorial"><i>🎓</i><span><small>Обучение · все механики по шагам</small>Пройти снова</span></button>' +
       '<div class="set-3">' +
         '<button data-act="paytable">📜<span>Выплаты</span></button><button data-act="v07history">📰<span>Что нового</span></button><button data-act="credits">✒️<span>Создатели</span></button>' +
-        '<button data-act="export">💾<span>Экспорт</span></button><button data-act="import">📥<span>Импорт</span></button><button data-act="reset" class="bad">⟲<span>Заново</span></button></div>' +
+        '<button data-act="eula">📋<span>Соглашение</span></button><button data-act="export">💾<span>Экспорт</span></button><button data-act="import">📥<span>Импорт</span></button>' +
+        '<button data-act="reset" class="bad">⟲<span>Заново</span></button></div>' +
       (window.CLPlatform && CLPlatform.settingsHTML ? CLPlatform.settingsHTML() : '') +
       '<p class="small muted set-v">' + D.CREDITS.title + ' ' + D.APP_VERSION + ' · сохранение v' + D.SAVE_VERSION + ' · офлайн, без покупок</p>', [{ t: 'Закрыть', act: 'close', cls: 'sec' }]);
     m.el.classList.add('set-ov'); return m;
@@ -1209,16 +1223,17 @@
       closeModal(); if (!first) { toast((state.hero.g === 'f' ? 'Героиня' : 'Герой') + ': ' + D.CHARS.hero.name + '. Диалоги теперь обращаются к вам как к ' + (state.hero.g === 'f' ? 'миледи' : 'милорду') + '.', D.HEROES[state.hero.g].img); settingsDialog(); }
     },
     tutorial: function () { closeAllModals(); startTutorial(); },
+    eula: function () { closeAllModals(); if (window.CL && CL.Eula) CL.Eula.show({ view: true, back: true, onClose: function () { settingsDialog(); } }); },
     setT: function (d) { S.click(); setToggle(d.k); },
     setFx: function (d) { state.settings.mapFx = d.v; save(); document.querySelectorAll('.set-ov [data-act="setFx"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === d.v); }); if (iso && iso.setQuality) try { iso.setQuality(d.v); } catch (e) { } },
     toggleResidents: function () { state.settings.residents = state.settings.residents === false; save(); closeModal(); settingsDialog(); },
     upgrade: function (d) {
       var r = E.upgrade(state, d.id, now()); if (!r.ok) return fail(r);
-      S.build(); toast(D.BLD_BY_ID[d.id].name + ' → ' + r.to + ': ' + (r.started ? 'стройка началась, ' + fmtTime(r.ms) : 'добавлено в очередь'), D.BLD_BY_ID[d.id].img); if (window.CLB) CLB.say('build'); haptic(20);
+      S.build(); toast(D.BLD_BY_ID[d.id].name + ' → ' + r.to + ': ' + (r.started ? 'стройка началась, ' + fmtTime(r.ms) : 'добавлено в очередь') + (r.crops ? ' · −' + r.crops + ' ' + D.FARM.crop.ico : ''), D.BLD_BY_ID[d.id].img); if (window.CLB) CLB.say('build'); haptic(20);
       handleTickEvents(r.ev); refreshAll(); pumpScenes();
     },
     skipBuild: function (d) { var r = E.skipBuild(state, +d.i, now()); if (!r.ok) return fail(r); handleTickEvents(r.ev); refreshAll(); },
-    cancelBuild: function (d) { var r = E.cancelBuild(state, +d.i, now()); if (!r.ok) return fail(r); toast('Заказ отменён, возвращено ' + fmt(r.coins) + ' монет', IC.coin); refreshAll(); },
+    cancelBuild: function (d) { var r = E.cancelBuild(state, +d.i, now()); if (!r.ok) return fail(r); toast('Заказ отменён, возвращено ' + fmt(r.coins) + ' монет' + (r.crops ? ' и ' + r.crops + ' ' + D.FARM.crop.ico : ''), IC.coin); refreshAll(); },
     research: function (d) { var r = E.research(state, d.id, now()); if (!r.ok) return fail(r); S.spell(); toast('Исследование началось: ' + D.SKILL_BY_ID[d.id].name + ' · ' + fmtTime(r.ms), D.SKILL_BY_ID[d.id].img); refreshAll(); },
     skipResearch: function () { var r = E.skipResearch(state, now()); if (!r.ok) return fail(r); handleTickEvents(r.ev); refreshAll(); },
     cast: function (d) {
@@ -1300,6 +1315,7 @@
       if (ev.type === 'build') { var b = D.BLD_BY_ID[ev.id]; if (window.CLB) CLB.say('buildDone'); toast(b.name + ': ' + (ev.lvl === 1 ? 'построено!' : 'уровень ' + ev.lvl + '!') + ' +' + fmtXp(ev.xp) + ' опыта', b.img); S.build(); if (ev.levelUps) showLevelUps(ev.levelUps); }
       if (ev.type === 'login') loginDialog();
       if (window.CLX) CLX.onTickEvent(ev);
+      if (window.CLF) CLF.onTickEvent(ev);   // 0.9.6: питомец собрал урожай
       if (ev.type === 'event') { buildNav(); if (screen === 'slot') renderScreen(); }
     });
   }
@@ -1324,25 +1340,33 @@
     state.chests.forEach(function (c, i) { readyChests[i] = !!(c && c.end && state.time.high >= c.end); });
     buildTop(); buildNav(); renderScreen(); updateTop();
     var bootEl = $('#boot'); if (bootEl) bootEl.parentNode.removeChild(bootEl);
-    if (src !== 'new' && now() - before.high > 5 * 60000) {
-      var gained = state.energy - before.energy, gm = state.mana - before.mana;
-      if (gained > 0 || gm > 0) toast('Пока вас не было (' + fmtTime(now() - before.high) + '): +' + gained + ' энергии, +' + gm + ' маны', IC.energy);
+    function afterEula() {
+      if (src !== 'new' && now() - before.high > 5 * 60000) {
+        var gained = state.energy - before.energy, gm = state.mana - before.mana;
+        if (gained > 0 || gm > 0) toast('Пока вас не было (' + fmtTime(now() - before.high) + '): +' + gained + ' энергии, +' + gm + ' маны', IC.energy);
+      }
+      if (src === 'backup') toast('Основное сохранение повреждено — загружена резервная копия');
+      if (state.time.rollback) toast('Часы устройства переведены назад — восстановление на паузе', IC.energy);
+      if (window.__skipIntro) { state.scenes.queue = []; state.hero.chosen = true; state.tut.done = true; state.tut.news = false; state.tut.x2 = true; state.tut.x3 = true; state.tut.x4 = true; state.tut.v093 = true; state.themeAsked = true; state.seenVer = D.APP_VERSION; }
+      if (!state.hero.chosen || !state.hero.named) enqueue(function () { genderDialog(true); });   // 0.9: и один раз для старых сохранений — ввести имя   // v0.6: сначала — кто унаследовал замок
+      if (window.CLV07) CLV07.onBoot(src);   // 0.7: «Что нового» и выбор стиля оформления (после выбора героя)
+      pumpScenes();
+      handleTickEvents(evs);
+      saveNow();
+      if (src !== 'new' && state.hero.chosen && state.tut.done) setTimeout(function () { if (!sceneOpen && !tutOpen && !modalStack.length && !(window.CL && CL.Eula && CL.Eula.el && CL.Eula.el())) if (window.CLB) CLB.say('greet', { force: true }); }, 2600);
     }
-    if (src === 'backup') toast('Основное сохранение повреждено — загружена резервная копия');
-    if (state.time.rollback) toast('Часы устройства переведены назад — восстановление на паузе', IC.energy);
-    if (window.__skipIntro) { state.scenes.queue = []; state.hero.chosen = true; state.tut.done = true; state.tut.news = false; state.tut.x2 = true; state.tut.x3 = true; state.tut.v093 = true; state.themeAsked = true; state.seenVer = D.APP_VERSION; }
-    if (!state.hero.chosen || !state.hero.named) enqueue(function () { genderDialog(true); });   // 0.9: и один раз для старых сохранений — ввести имя   // v0.6: сначала — кто унаследовал замок
-    if (window.CLV07) CLV07.onBoot(src);   // 0.7: «Что нового» и выбор стиля оформления (после выбора героя)
-    pumpScenes();
-    handleTickEvents(evs);
-    saveNow();
     setInterval(secondTick, 1000);
     window.addEventListener('resize', function () { if (screen === 'slot') layoutReels(); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { auto = false; saveNow(); } else secondTick(); });
     window.addEventListener('pagehide', saveNow);
     if (CL.Hatch) CL.Hatch.init();   // 0.9.3: штриховка «Карандаша» (только в этом стиле)
     if (CL.Music) CL.Music.set(state.settings.music === true && state.settings.sound !== false);
-    if (src !== 'new' && state.hero.chosen && state.tut.done) setTimeout(function () { if (!sceneOpen && !tutOpen && !modalStack.length) if (window.CLB) CLB.say('greet', { force: true }); }, 2600);
+    // 0.9.5: соглашение — до туториала и прочих окон; прогресс не трогаем (принятие в отдельном ключе localStorage)
+    if (!window.__skipIntro && window.CL && CL.Eula && CL.Eula.needed()) {
+      CL.Eula.show({ gate: true, onAccept: afterEula });
+    } else {
+      afterEula();
+    }
     window.__ready = true;
   }
 
@@ -1352,7 +1376,7 @@
     dialog: dialog, openSheet: openSheet, refreshSheet: refreshSheet, closeModal: closeModal, closeAll: function () { closeAllModals(); },
     enqueue: enqueue, dequeue: dequeue,
     toast: toast, save: save, saveNow: saveNow, refreshAll: function () { refreshAll(); }, updateTop: function () { updateTop(); }, go: function (t) { go(t); },
-    fmt: fmt, fmtK: fmtK, fmtTime: fmtTime, esc: esc, plural: plural, pill: pill, bar: bar, showReward: showReward, cardPop: cardPop,
+    fmt: fmt, fmtK: fmtK, fmtTime: fmtTime, esc: esc, plural: plural, pill: pill, bar: bar, showReward: showReward, cardPop: cardPop, rewardPills: function (rw) { return rewardPills(rw); },
     openScene: function (id, o) { openScene(id, o); }, pumpScenes: function () { pumpScenes(); }, startTutorial: function (i, list) { startTutorial(i, list); },
     setAuto: function (v) { auto = !!v; }, modalCount: function () { return modalStack.length; }, haptic: haptic, tutOpen: function () { return tutOpen; }
   };

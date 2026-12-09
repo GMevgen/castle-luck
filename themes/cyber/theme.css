@@ -25,3 +25,10 @@ h2{text-shadow:0 0 10px rgba(255,60,200,.55)}
 .tpick i{background:#00b8d4}
 /* лёгкие «сканлайны» на фоне */
 #app::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.08) 2px 3px);mix-blend-mode:multiply}
+
+/* ===== 0.9.6 (доработка): контраст текста в новых окнах ≥ 4,5:1 ===== */
+.tdig h2,.sheet h2,.stat-row b{color:#ff7ad9}
+.btn.green,.tut-bub .btn.green{background:linear-gradient(#127a58,#0c5a40 55%,#0a4d37);border-color:#4fc79c}
+.tdres .btn{background:#7a0a5e;border-color:#ff7ad9}
+.ms .pts{color:#ff7ad9}
+.petq .ms.done,.ms.done{opacity:1}
