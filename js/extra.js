@@ -15,7 +15,7 @@
   ];
   /* предметов за вращение = ставка × v, v ∈ {0,1,2,4} с весами 66/24/6/4 → в среднем 0,52 предмета на 1 энергию.
      Энергия за этапы 100…50 000 возвращает не больше ~90% потраченной на них энергии — бесконечной «фермы» нет. */
-  D.DAILY_DROP = { w: [66, 24, 6, 4], v: [0, 1, 2, 4] };
+  D.DAILY_DROP = { w: [66, 24, 6, 4], v: [0, 3, 6, 12] };   // 0.10.1: только при комбинации, ×3
   D.ENERGY_HARD_CAP = 99999;
   D.MINI = { searchTries: 5, sweepTries: 3, searchTime: 45, searchFind: 5 };
   D.MINI_SHOP = [
@@ -89,7 +89,7 @@
   E.spin = function (s, now, rng) {
     var out = _spin(s, now, rng); if (!out.ok) return out;
     var t = s.time.high, v = D.DAILY_DROP.v[rng.weighted(D.DAILY_DROP.w)];
-    out.dailyItems = v * out.bet; out.dailyMiles = X.addDaily(s, out.dailyItems, rng, t);
+    out.dailyItems = out.line.combo ? v * out.bet : 0; out.dailyMiles = X.addDaily(s, out.dailyItems, rng, t);   // 0.10.1: только при комбинации
     if (s.level < D.RAID.unlock && out.line.attack > 0) out.swordLocked = true;
     if (s.level >= D.RAID.unlock) {
       var r = s.raid; r.spinN++;

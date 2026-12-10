@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+// versionName/versionCode приходят из workflow (-PappVersionName=0.10.1 -PappVersionCode=1001)
+def vName = project.findProperty('appVersionName') ?: '0.0.0'
+def vCode = (project.findProperty('appVersionCode') ?: '1').toInteger()
+
+android {
+    namespace 'com.c4rd1nal.castleluck'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.c4rd1nal.castleluck'
+        minSdk 24
+        targetSdk 34
+        versionCode vCode
+        versionName vName
+    }
+    signingConfigs {
+        release {
+            // Свой ключ — через секреты GitHub (см. README → «Сборка APK»). Иначе — общий ключ android/castle-luck-debug.p12.
+            def ks = System.getenv('ANDROID_KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks); storeType 'pkcs12'
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            } else {
+                storeFile file('../castle-luck-debug.p12'); storeType 'pkcs12'
+                storePassword 'android'; keyAlias 'castleluck'; keyPassword 'android'
+            }
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig true }
+    lint { abortOnError false; checkReleaseBuilds false }
+}

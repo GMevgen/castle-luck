@@ -753,3 +753,48 @@ html{touch-action:manipulation}
   .reel.win .hl{animation:none}
   .evbar.burst,.evbar .ico.bump img{animation:none}
 }
+
+/* ---------- 0.10: новые земли, турнир, напарник, летопись, питомцы, оправы ---------- */
+.landbar{display:flex;align-items:center;gap:8px;width:100%;margin:6px 0 0;padding:6px 10px;border-radius:14px;background:rgba(255,250,238,.92);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.2);text-align:left;color:var(--ink);pointer-events:auto}
+.landbar .lb-i{font-size:24px}.landbar .lb-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}.landbar small{font-size:11.5px;opacity:.8}
+.landbar .lb-go{background:linear-gradient(#6bbd8f,#3d8a68);color:#fff;border-color:#bfe7cf}
+#app.land-2 .iso-host{filter:sepia(.35) saturate(1.45) hue-rotate(-12deg) brightness(1.04)}
+#app.land-3 .iso-host{filter:saturate(1.15) hue-rotate(150deg) brightness(.98)}
+#app.land-4 .iso-host{filter:saturate(.55) brightness(1.15) hue-rotate(185deg)}
+#app.land-5 .iso-host{filter:saturate(1.2) hue-rotate(235deg) brightness(1.08)}
+#app.has-frame #tLvl{box-shadow:0 0 0 3px var(--frame),0 0 12px var(--frame);border-radius:50%}
+.v10card .v10ico{font-size:30px;width:44px;text-align:center}
+.v10port{width:46px;height:46px;border-radius:12px;object-fit:cover}
+.v10claim{margin:6px 0;padding:6px 8px;border-radius:10px;background:rgba(107,189,143,.18);font-size:13px}
+.tour-mini,.tour-full{margin:6px 0;padding:0 0 0 22px}
+.tour-mini li,.tour-full li{display:flex;justify-content:space-between;gap:8px;padding:2px 0;font-size:13.5px}
+.tour-mini li.me,.tour-full li.me{font-weight:900;color:var(--red2)}
+.tour-me{font-size:13px;margin:-2px 0 4px 22px;font-weight:800}
+.v10miles{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.v10miles .pill.ok{opacity:.55}
+.alb-row{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin-top:6px}
+.alb{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:5px}.alb.miss{filter:grayscale(1) brightness(.5);opacity:.45}
+.pet-card.locked .petimg{filter:grayscale(1) brightness(.7)}
+.pet-card .petimg{width:56px;height:56px;border-radius:12px;object-fit:cover}
+.land-card.cur{box-shadow:0 0 0 2px #6bbd8f}.land-ico{font-size:34px;width:48px;text-align:center}.land-big{font-size:64px}
+.frames{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.frame-b{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:12px;background:var(--paper);border:1px solid var(--line);font-size:12.5px;font-weight:800;color:var(--ink)}
+.frame-b i{width:34px;height:34px;border-radius:50%;background:var(--paper2);box-shadow:0 0 0 4px var(--c),0 0 10px var(--c)}
+.frame-b.on{outline:3px solid #6bbd8f}.frame-b.dis{opacity:.45}.frame-b small{font-weight:600;opacity:.8}
+
+/* 0.10.1: таблица комбинаций */
+.ptbet{margin:2px 0 6px}.ptbet img{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin:0 2px}
+.ptwrap{overflow-x:auto}
+.paytable.pt2{width:100%;border-collapse:collapse;table-layout:fixed}
+.paytable.pt2 td{padding:5px 3px;text-align:center;vertical-align:middle}
+.paytable.pt2 td:first-child{width:34%}
+.paytable.pt2 .pts{text-align:left;display:flex;align-items:center;gap:6px}
+.paytable.pt2 .pts img{width:34px;height:34px;flex:none}
+.paytable.pt2 .pts span{font-size:12px;line-height:1.15}
+.paytable.pt2 .pts i{display:block;font-size:10px;color:#b8860b;font-style:normal;font-weight:700}
+.paytable.pt2 .ptm{display:block;font-size:15px;line-height:1.2}
+.paytable.pt2 .ptv{display:flex;align-items:center;justify-content:center;gap:2px;font-size:11px;opacity:.85;line-height:1.2;margin-top:1px}
+.paytable.pt2 .ptv img{width:14px;height:14px;border-radius:3px}
+.paytable.pt2 tr:nth-child(even) td{background:rgba(122,82,38,.06)}
+.ptnote{margin:8px 0 4px;padding:6px 8px;border-radius:10px;background:rgba(214,160,60,.16);text-align:left}
+.ptlist{text-align:left;padding-left:18px;margin:4px 0}
+.ptlist li{margin:3px 0}
