@@ -55,20 +55,51 @@
   }
 
   /* ---------- сохранение ---------- */
+  /* 0.9.7: ежедневные снимки сохранения (последние 5 дней) + снимок «перед действием» (сброс, импорт, восстановление, до 2 шт.).
+     Повреждённое основное сохранение (ошибка разбора/миграции или более новая версия) не затирается: оно откладывается
+     в castleLuck.save.broken, а резервная копия при первой записи не перезаписывается им. */
+  var SNAP_KEY = 'castleLuck.snaps', BROKEN_KEY = 'castleLuck.save.broken', SNAP_DAYS = 5, SNAP_MANUAL = 2, keepBak = false;
+  function snapsGet() { try { var a = JSON.parse(localStorage.getItem(SNAP_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function snapsPut(a) {
+    for (var k = 0; k < 4; k++) { try { localStorage.setItem(SNAP_KEY, JSON.stringify(a)); return true; } catch (e) { if (a.length <= 1) return false; a = a.slice(0, a.length - 1); } }   // мало места — отбрасываем самые старые
+    return false;
+  }
+  function snapOf(st, why) { return { why: why, at: Date.now(), d: E.dayKey(now()), lvl: st.level, coins: E.safeCoins(st.coins), name: (st.hero && st.hero.name) || '', data: E.serialize(st) }; }
+  function snapTrim(a) {
+    var day = a.filter(function (x) { return x.why === 'day'; }).slice(0, SNAP_DAYS), man = a.filter(function (x) { return x.why !== 'day'; }).slice(0, SNAP_MANUAL);
+    return day.concat(man).sort(function (x, y) { return y.at - x.at; });
+  }
+  function snapshot(why, st) { if (!(st || state)) return; var a = snapsGet(); a.unshift(snapOf(st || state, why)); snapsPut(snapTrim(a)); }
+  function dailySnap() {
+    var a = snapsGet(), dk = E.dayKey(now());
+    if (a.some(function (x) { return x.why === 'day' && x.d === dk; })) return;
+    a.unshift(snapOf(state, 'day')); snapsPut(snapTrim(a));
+  }
+  function quarantine(raw, err) {
+    try { var old = localStorage.getItem(BROKEN_KEY); if (old && JSON.parse(old).raw === raw) return; localStorage.setItem(BROKEN_KEY, JSON.stringify({ at: Date.now(), err: String(err && err.message || err), raw: raw })); } catch (e) { }
+  }
+  function loadRaw(raw) {   // сохранение из более новой версии игры не «мигрируем» вниз — это его испортит
+    var o = JSON.parse(raw), c = E.checkSave(o);
+    if (!c.ok && (o.v || o.version || 0) > D.SAVE_VERSION) throw new Error(c.reason);
+    return E.migrate(o, now());
+  }
   function load() {
     var src = 'new', raw;
-    try { raw = localStorage.getItem(SAVE_KEY); if (raw) { state = E.deserialize(raw, now()); src = 'main'; } } catch (e) { console.warn('save main', e); state = null; }
-    if (!state) try { raw = localStorage.getItem(BAK_KEY); if (raw) { state = E.deserialize(raw, now()); src = 'backup'; } } catch (e) { state = null; }
+    try { raw = localStorage.getItem(SAVE_KEY); if (raw) { state = loadRaw(raw); src = 'main'; } } catch (e) { console.warn('save main', e); state = null; if (raw) { quarantine(raw, e); keepBak = true; loadErr = e; } }
+    if (!state) try { raw = localStorage.getItem(BAK_KEY); if (raw) { state = loadRaw(raw); src = 'backup'; } } catch (e) { state = null; }
+    if (!state) { var sn = snapsGet(); for (var i = 0; i < sn.length && !state; i++) try { state = loadRaw(sn[i].data); src = 'snapshot'; } catch (e) { state = null; } }
     if (!state && window.AndroidBridge) try { raw = window.AndroidBridge.load(); if (raw) { state = E.deserialize(raw, now()); src = 'android'; } } catch (e) { state = null; }
-    if (!state) { state = E.newState(now()); src = 'new'; }
+    if (!state) { state = E.newState(now()); src = loadErr ? 'broken' : 'new'; }
     return src;
   }
+  var loadErr = null;
   var saveTimer = null;
   function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
   function saveNow() {
     clearTimeout(saveTimer);
     var j = E.serialize(state);
-    try { var prev = localStorage.getItem(SAVE_KEY); if (prev) localStorage.setItem(BAK_KEY, prev); localStorage.setItem(SAVE_KEY, j); } catch (e) { console.warn(e); }
+    try { var prev = localStorage.getItem(SAVE_KEY); if (prev && !keepBak) localStorage.setItem(BAK_KEY, prev); localStorage.setItem(SAVE_KEY, j); keepBak = false; } catch (e) { console.warn(e); }
+    try { dailySnap(); } catch (e) { }
     if (window.AndroidBridge) try { window.AndroidBridge.save(j); } catch (e) { }
   }
 
@@ -90,7 +121,7 @@
   }
   function modalOpen() { return tutOpen || modalStack.length > 0 || !!$('.story') || !!$('.viewer'); }
   function openSheet(title, renderFn) {
-    var m = openOverlay('<div class="sheet"><div class="grab"><h2 style="margin:0">' + title + '</h2><button class="close" data-act="close">✕</button></div><div class="content"></div></div>');
+    var m = openOverlay('<div class="sheet"><div class="grab"><h2 style="margin:0">' + title + '</h2><button class="close" data-act="close" aria-label="Закрыть">✕</button></div><div class="content"></div></div>');
     sheetCtx = { m: m, render: renderFn };
     m.el.querySelector('.content').innerHTML = renderFn();
     return m;
@@ -245,6 +276,7 @@
   function renderSlot() {
     var ce = E.currentEvent(now());
     return '<div class="slot"><div class="bgimg" style="background-image:url(img/ui/castle_bg.webp)"></div>' +
+      '<button class="goalline" id="goalLine" data-act="goal"><span class="gl-t" id="goalTxt"></span><span class="pill gl-ev">' + timerSpan(ce.end) + '</span></button>' +
       '<button class="evstrip" data-act="go" data-to="events"><img src="' + ce.ev.banner + '"><div class="grow" style="text-align:left"><b>' + ce.ev.name + '</b><div class="small muted">' + ce.ev.bonusText + '</div></div><span class="pill">' + timerSpan(ce.end) + '</span>' + (window.CLF ? CLF.slotPill() : '') + '</button>' +
       evBarHTML(ce) + (window.CLX ? CLX.slotBarHTML() : '') +
       (slotDeco() ? decoTop(ce) : '') +
@@ -354,6 +386,7 @@
   }
   function layoutReels() {
     var r0 = $('#reel0'); if (!r0) return;
+    var mach = $('#screen .machine'); if (mach && !slotDeco()) { mach.style.width = ''; mach.style.alignSelf = ''; }
     cellH = Math.round(r0.clientWidth * 0.92);
     if (slotDeco()) {
       var spin = $('#spinBtn'), screen = $('#screen');
@@ -364,6 +397,18 @@
       }
     }
     applyCell();
+    /* 0.9.7: во всех стилях кнопка «Крутить» должна быть видна без прокрутки: если она ниже края экрана, барабаны ужимаются (до 44 px на ячейку) */
+    if (!slotDeco()) {
+      var sb = $('#screen .controls') || $('#spinBtn'), sc = $('#screen');
+      for (var g0 = 0; sb && sc && g0 < 16 && cellH > 44; g0++) {
+        var bottom = sb.getBoundingClientRect().bottom - sc.getBoundingClientRect().top + sc.scrollTop, over0 = bottom - (sc.clientHeight - 6);
+        if (over0 <= 0) break;
+        cellH = Math.max(44, cellH - Math.max(2, Math.ceil(over0 / 3))); applyCell();
+      }
+      // барабаны сильно ужались по высоте — сужаем и автомат, чтобы символы не превращались в «полоски»
+      var ratio = cellH / (r0.clientWidth * 0.92);
+      if (mach && ratio < 0.8) { mach.style.width = Math.round(mach.offsetWidth * Math.max(0.62, ratio + 0.1)) + 'px'; mach.style.alignSelf = 'center'; }
+    }
     /* 0.9.4: в «Монеточке» (slotDeco) экран без прокрутки — если последняя строка (сундуки) не влезает в экран с учётом отступов
        под вырез и home indicator, барабаны ужимаются ступенями, пока всё не поместится (минимум 40 px на ячейку) */
     if (slotDeco()) {
@@ -399,7 +444,25 @@
     for (var id in act) { var sp = D.SPELL_BY_ID[id]; chips.push('<span class="pill"><img src="' + sp.img + '">' + sp.name + ': ' + act[id] + '</span>'); }
     $('#spellsActive').innerHTML = chips.join('');
     if (!spinning) updateEvBar();
-    renderChests();
+    renderChests(); updateGoal();
+  }
+  /* 0.9.7: «что сделать сейчас» — одна строка над колесом (на невысоких экранах заменяет полосу события) */
+  function nextGoal() {
+    var t = Math.max(now(), state.time.high), i;
+    for (i = 0; i < state.chests.length; i++) { var c = state.chests[i]; if (c && c.end && t >= c.end) return { txt: '🗝 Сундук готов — открыть', act: 'chest', i: i }; }
+    var n = E.notifications(state, now());
+    if (n.quests) return { txt: '📜 В «Заданиях» ждёт награда', to: 'quests' };
+    if (n.castle) return { txt: '🏰 Замок ждёт: улучшение или казна', to: 'castle' };
+    if (n.events) return { txt: '🎉 Событие: можно забрать награду', to: 'events' };
+    var busy = state.chests.some(function (c) { return c && c.end && t < c.end; });
+    if (!busy) for (i = 0; i < state.chests.length; i++) if (state.chests[i] && !state.chests[i].end) return { txt: '⏳ Начните отпирать сундук', act: 'chest', i: i };
+    var ev = E.currentEvent(now()).ev;
+    return { txt: '✨ ' + ev.name + ': ' + ev.bonusText, to: 'events' };
+  }
+  var goalNow = null;
+  function updateGoal() {
+    var el = $('#goalTxt'); if (!el) return;
+    goalNow = nextGoal(); if (el.textContent !== goalNow.txt) el.textContent = goalNow.txt;
   }
   function renderChests() {
     var box = $('#chests'); if (!box) return;
@@ -440,15 +503,16 @@
     });
   }
   window.__spinDone = true;
+  function reduceMotion() { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
   function animateReels(stops, done) {
-    var turbo = !!state.settings.turbo, N = D.STRIP.length, t0 = performance.now(), lastTick = 0, stopped = [false, false, false];
+    var calm = reduceMotion(), turbo = !!state.settings.turbo || calm, N = D.STRIP.length, t0 = performance.now(), lastTick = 0, stopped = [false, false, false];
     window.__spinDone = false;
     var plans = [0, 1, 2].map(function (i) {
       var cur = Math.round(reelPos[i]), idx = ((cur % N) + N) % N;
-      var dist = (3 + i + (turbo ? 0 : 1)) * N + (((idx - stops[i]) % N) + N) % N;
-      return { from: cur, to: cur - dist, dur: (turbo ? 380 : 950) + (turbo ? 140 : 330) * i };
+      var dist = (calm ? 0 : (3 + i + (turbo ? 0 : 1)) * N) + (((idx - stops[i]) % N) + N) % N;   // 0.9.7: «меньше движения» — без лишних оборотов
+      return { from: cur, to: cur - dist, dur: calm ? 220 + 120 * i : (turbo ? 380 : 950) + (turbo ? 140 : 330) * i };
     });
-    var BOUNCE = turbo ? 90 : 170;
+    var BOUNCE = calm ? 0 : turbo ? 90 : 170;
     fps.frames = 0; fps.t0 = t0;
     function frame(ts) {
       fps.frames++;
@@ -489,8 +553,8 @@
     var big = r.coins >= 12 * d.B * r.bet;
     if (line.jackpot) { bigWin('ДЖЕКПОТ!', r.coins); S.bigWin(); haptic([60, 40, 120]); }
     else if (line.triple || big) { if (big) bigWin(line.triple ? 'Три в ряд!' : 'Крупный выигрыш!', r.coins); S.win(); haptic(50); }
-    if ((line.jackpot || big || (line.triple && r.coins > 0)) && !r.swordAttack && !r.raidDig) if (window.CLB) CLB.say('win');
-    else if (r.coins > 0) S.coin();
+    if ((line.jackpot || big || (line.triple && r.coins > 0)) && !r.swordAttack && !r.raidDig) { if (window.CLB) CLB.say('win'); }
+    else if (r.coins > 0) S.coin();   // 0.9.7: скобки — раньше else цеплялся к «if (window.CLB)», и звук обычного выигрыша не играл
     if (r.coins > 0 && onSlot) coinBurst(Math.min(18, 4 + Math.floor(r.coins / (d.B * r.bet))));
     r.cards.forEach(function (c) {
       var k = D.CARD_BY_ID[c.id];
@@ -526,6 +590,7 @@
     $('#app').appendChild(el); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1700);
   }
   function coinBurst(n) {
+    if (reduceMotion()) return;
     var app = $('#app'), m = $('.machine') || $('#screen'); if (!m) return;
     var ar = app.getBoundingClientRect(), mr = m.getBoundingClientRect(), tr = $('#tCoins').getBoundingClientRect();
     for (var i = 0; i < n; i++) {
@@ -803,10 +868,10 @@
         var price = E.cardPrice(state, k.id), r0 = (col.event ? E.currentEvent(now()).ev.col === col.id : col.unlock <= state.level);
         if (state.bld.market >= D.MARKET_PICK_LVL && r0) buy = '<button class="btn" data-vact="buyCard" style="margin-top:10px"><img src="' + IC.seal + '">Купить за ' + price + ' печатей (у вас ' + state.seals + ')</button>';
       }
-      v.innerHTML = '<span class="idx">' + (i + 1) + ' / ' + ids.length + '</span><button class="x" data-vact="x">✕</button>' +
+      v.innerHTML = '<span class="idx">' + (i + 1) + ' / ' + ids.length + '</span><button class="x" data-vact="x" aria-label="Закрыть">✕</button>' +
         '<div class="art tilt r-' + k.r + (n ? ' live' : '') + '"><img src="' + k.img + '" style="' + (n ? '' : 'filter:grayscale(1) sepia(.4) brightness(.45) blur(2px)') + '">' + (n ? particles(k.r) : '') + '</div>' +
         '<div class="cap"><div class="serif" style="font-size:24px;color:' + rr.ink + '">' + (n ? esc(k.name) : '???') + '</div><div class="muted">' + rr.name + ' · «' + col.name + '»' + (n ? ' · в коллекции: ' + n : ' · ещё не найдена') + '</div>' + buy + '</div>' +
-        (ids.length > 1 ? '<button class="nav2 prev" data-vact="p">‹</button><button class="nav2 next" data-vact="n">›</button>' : '');
+        (ids.length > 1 ? '<button class="nav2 prev" data-vact="p" aria-label="Предыдущая">‹</button><button class="nav2 next" data-vact="n" aria-label="Следующая">›</button>' : '');
     }
     v.addEventListener('click', function (e) {
       var a = e.target.closest('[data-vact]'); if (!a) return;
@@ -983,13 +1048,16 @@
   /* показать следующую катсцену из очереди движка, когда ничего не мешает */
   function pumpScenes() {
     if (sceneOpen || spinning || modalStack.length || queue.length || $('.viewer') || popBusy || tutOpen) return;
+    if (window.CL && CL.Eula && CL.Eula.el && CL.Eula.el()) return;   // 0.9.7: пока не принято соглашение — никаких сцен под ним
     if (!state.hero.chosen) return;
     if (state.tut.done && !state.tut.v093) { state.tut.v093 = true; save(); toast('Новое обучение: все механики по шагам — Настройки → Обучение', 'img/guide/raven.webp'); }   // 0.9.3: старых игроков в тур не тянем
     if (state.tut.news) { state.tut.news = false; save(); toast('Новое в ' + D.APP_VERSION + ': обучение с вороном Карром и выбор героя/героини — в Настройках', 'img/guide/raven.webp'); }
-    var id = E.takeScene(state); if (!id) { if (!state.tut.done && state.scenes.seen.ch_1) startTutorial(); else if (state.tut.done && !state.tut.x2 && state.level >= 2) startTutorial(0, 'x2'); else if (state.tut.done && state.tut.x2 && !state.tut.x3 && state.level >= 2) startTutorial(0, 'x3'); else if (state.tut.done && state.tut.x3 && state.tut.x4 === false) startTutorial(0, 'x4'); return; }
+    // 0.9.7: новичку — сначала первые вращения, сюжет события и цепочек подождёт (кроме вступления «Наследство»)
+    var hold = (state.stats.spins || 0) < 3 && state.scenes.queue.length && state.scenes.queue[0] !== 'ch_1';
+    var id = hold ? null : E.takeScene(state); if (!id) { if (!state.tut.done && state.scenes.seen.ch_1) startTutorial(0, 'start'); else if (state.tut.done && !auto && screen === 'slot' && nextTip()) startTutorial(0, nextTip()); else if (state.tut.done && !state.tut.x2 && state.level >= 2) startTutorial(0, 'x2'); else if (state.tut.done && state.tut.x2 && !state.tut.x3 && state.level >= 2) startTutorial(0, 'x3'); else if (state.tut.done && state.tut.x3 && state.tut.x4 === false) startTutorial(0, 'x4'); return; }
     save();
     openScene(id, { onDone: function () {
-      if (id === 'ch_1' && !state.tut.done) { setTimeout(startTutorial, 300); return; }
+      if (id === 'ch_1' && !state.tut.done) { setTimeout(function () { startTutorial(0, 'start'); }, 300); return; }
       setTimeout(pumpScenes, 400);
     } });
   }
@@ -1070,6 +1138,32 @@
   var TUT_X2 = [{ k: 'x2', t: 'Кар-р! Новости', x: 'В замке перемены, и я обязан всё показать — у меня контракт.' }].concat(tutBy(['daily', 'attack', 'raids', 'raid', 'quests'])).concat([{ k: 'x2e', t: 'Это всё!', x: 'Иди крути, сражайся и не забывай мстить барону. Умеренно. Кар-р!' }]);
   var TUT_X3 = [{ k: 'x3', t: 'Кар-р! К оружию!', x: 'Короткая новость, обещаю. Барабаны теперь звенят сталью.' }].concat(tutBy(['attack', 'raid'])).concat([{ k: 'x3e', t: 'Вперёд!', x: 'Крути, лови мечи и копилки. Кар-р!' }]);
   var TUT_X4 = [{ k: 'x4', t: 'Кар-р! Версия 0.9.6', x: 'Новостей много: набег по-новому, валюта и поле события, ферма и питомец. Покажу коротко.' }].concat(tutBy(['raid', 'evcur', 'grid', 'petq', 'farm', 'forge'])).concat([{ k: 'x4e', t: 'Вперёд!', x: 'Копай, сей, собирай. И корми питомца — шучу, он сам. Кар-р!' }]);
+  /* 0.9.7: короткий стартовый тур (до первого вращения) и подсказки, которые Карр показывает, когда механика открылась.
+     Полный тур по-прежнему — Настройки → Обучение. */
+  var TUT_START = [{ k: 'hello0', t: 'Кар-р! Знакомство', x: 'Я Карр, ворон замка Вальдмор и твой наставник. Покажу самое главное — и сразу крутить! Остальное расскажу, когда оно понадобится. Полный тур — в Настройках → Обучение.' }]
+    .concat(tutBy(['spin', 'bet', 'energy'])).concat([{ k: 'go', sel: ['#spinBtn', '[data-act="spin"]'], t: 'Крути!', x: 'Жми «Крутить» — первая удача ждёт. Кар-р!' }]);
+  var TIPS = [
+    { id: 'reels', when: function (s) { return s.stats.spins >= 3; }, keys: ['reels', 'chests', 'event', 'daily'] },
+    { id: 'castle', when: function (s) { return s.stats.spins >= 8 || s.level >= 2; }, keys: ['castle', 'island', 'bldList', 'bqueue', 'settings'] },
+    { id: 'cards', when: function (s) { return E.uniqueCards(s) >= 1 && s.stats.spins >= 12; }, keys: ['cards', 'trade'] },
+    { id: 'quests', when: function (s) { return s.level >= 3; }, keys: ['quests', 'events'] },
+    { id: 'raids', when: function (s) { return s.level >= ((D.RAID && D.RAID.unlock) || 4); }, keys: ['attack', 'raids', 'raid'] },
+    { id: 'evcur', when: function (s) { return !!(s.evc && (s.evc.n > 0 || s.evc.got > 0)); }, keys: ['evcur', 'grid'] },
+    { id: 'farm', when: function (s) { return (s.bld.farm || 0) >= 1; }, keys: ['farm'] },
+    { id: 'pet', when: function (s) { return !!(CL.V096 && s.pet && CL.V096.petOpen(s)); }, keys: ['petq'] },
+    { id: 'forge', when: function (s) { return (s.bld.forge || 0) >= 1; }, keys: ['forge'] }
+  ];
+  function ensureTips() {
+    if (state.tut.tips) return state.tut.tips;
+    state.tut.tips = {};
+    if (state.tut.done) TIPS.forEach(function (t) { state.tut.tips[t.id] = 1; });   // старые игроки уже видели полный тур
+    return state.tut.tips;
+  }
+  function nextTip() {
+    var seen = ensureTips();
+    for (var i = 0; i < TIPS.length; i++) if (!seen[TIPS[i].id] && TIPS[i].when(state)) return 'tip:' + TIPS[i].id;
+    return null;
+  }
   var tutOpen = false;
   function tutFind(st) {
     var list = st.sel || [];
@@ -1078,11 +1172,19 @@
   }
   function startTutorial(from, list) {
     if (tutOpen) return; tutOpen = true; auto = false;
-    var STEPS = list === 'x2' ? TUT_X2 : list === 'x3' ? TUT_X3 : list === 'x4' ? TUT_X4 : TUT;
+    var tip = typeof list === 'string' && list.indexOf('tip:') === 0 ? TIPS.filter(function (x) { return 'tip:' + x.id === list; })[0] : null;
+    var STEPS = tip ? tutBy(tip.keys) : list === 'start' ? TUT_START : list === 'x2' ? TUT_X2 : list === 'x3' ? TUT_X3 : list === 'x4' ? TUT_X4 : TUT;
+    if (!STEPS.length) { tutOpen = false; if (tip) { ensureTips()[tip.id] = 1; save(); } return; }
     var i = Math.max(0, Math.min(STEPS.length - 1, from || 0)), el = document.createElement('div'), seq = 0; el.className = 'tut'; $('#app').appendChild(el);
     function done(skipped) {
+      if (tip) {   // подсказка о механике: отмечаем только её
+        tutOpen = false; ensureTips()[tip.id] = 1; save(); if (el.parentNode) el.parentNode.removeChild(el);
+        if (screen !== 'slot') go('slot'); setTimeout(pumpScenes, 400); return;
+      }
+      if (list === 'start' && !state.tut.tips) state.tut.tips = {};   // новичок: подсказки о механиках покажутся по мере открытия
+      if (!list) TIPS.forEach(function (x) { ensureTips()[x.id] = 1; });   // полный тур из Настроек показал всё
       tutOpen = false; state.tut.done = true; state.tut.x2 = true; state.tut.x3 = true; state.tut.x4 = true; state.tut.v093 = true; state.tut.step = 0; save(); if (el.parentNode) el.parentNode.removeChild(el);
-      if (screen !== 'slot') go('slot'); if (skipped) toast('Обучение можно пройти снова: Настройки → Обучение', 'img/guide/raven.webp');
+      if (screen !== 'slot') go('slot'); if (skipped && list !== 'start') toast('Обучение можно пройти снова: Настройки → Обучение', 'img/guide/raven.webp');
       setTimeout(pumpScenes, 400);
     }
     function render(st, tg) {
@@ -1097,8 +1199,8 @@
       var n = STEPS.length;
       el.innerHTML = (hole || '<div class="tut-dim"></div>') + '<div class="tut-box ' + cls + '"' + (pos ? ' style="' + pos + '"' : '') + '><img class="tut-raven" src="img/guide/raven.webp" alt="Ворон Карр">' +
         '<div class="tut-bub"><div class="tut-k">Карр · шаг ' + (i + 1) + ' из ' + n + '</div><div class="tut-pr"><i style="width:' + Math.round((i + 1) / n * 100) + '%"></i></div><h3>' + D.g(st.t) + '</h3><p>' + D.g(st.x) + '</p>' +
-        '<div class="tut-btns">' + (i > 0 ? '<button class="btn sec sm" data-t="back">◂</button>' : '') + '<button class="btn sec sm" data-t="skip">Пропустить</button>' +
-        '<button class="btn green sm" data-t="next">' + (i === n - 1 ? 'Начать игру!' : 'Далее ▸') + '</button></div></div></div>';
+        '<div class="tut-btns">' + (i > 0 ? '<button class="btn sec sm" data-t="back" aria-label="Назад">◂</button>' : '') + '<button class="btn sec sm" data-t="skip">Пропустить</button>' +
+        '<button class="btn green sm" data-t="next">' + (i === n - 1 ? (tip ? 'Понятно!' : 'Начать игру!') : 'Далее ▸') + '</button></div></div></div>';
     }
     function show() {
       var st = STEPS[i], my = ++seq;
@@ -1144,7 +1246,7 @@
       '<div class="set-3">' +
         '<button data-act="paytable">📜<span>Выплаты</span></button><button data-act="v07history">📰<span>Что нового</span></button><button data-act="credits">✒️<span>Создатели</span></button>' +
         '<button data-act="eula">📋<span>Соглашение</span></button><button data-act="export">💾<span>Экспорт</span></button><button data-act="import">📥<span>Импорт</span></button>' +
-        '<button data-act="reset" class="bad">⟲<span>Заново</span></button></div>' +
+        '<button data-act="backups">🗂<span>Копии</span></button><button data-act="reset" class="bad">⟲<span>Заново</span></button></div>' +
       (window.CLPlatform && CLPlatform.settingsHTML ? CLPlatform.settingsHTML() : '') +
       '<p class="small muted set-v">' + D.CREDITS.title + ' ' + D.APP_VERSION + ' · сохранение v' + D.SAVE_VERSION + ' · офлайн, без покупок</p>', [{ t: 'Закрыть', act: 'close', cls: 'sec' }]);
     m.el.classList.add('set-ov'); return m;
@@ -1179,8 +1281,31 @@
       effRow('Бонус монет', '+' + Math.round((d.coinMul - 1) * 100) + '%') + effRow('Бонус опыта', '+' + Math.round((d.xpMul - 1) * 100) + '%') + effRow('Шанс редких карт', '+' + Math.round(d.rare * 100) + '%') +
       effRow('Вращений', fmt(st.spins)) + effRow('Выиграно монет', fmt(st.coinsWon)) + effRow('Лучший выигрыш', fmt(st.bestWin)) + effRow('Три в ряд', fmt(st.triples)) + effRow('Джекпотов', st.jackpots) + effRow('Печати', state.seals), [{ t: 'Закрыть', act: 'close', cls: 'sec' }]);
   }
+  /* 0.9.7: резервные копии */
+  var pendingImport = null;
+  var WHY = { day: 'ежедневная', reset: 'перед сбросом', 'import': 'перед импортом', restore: 'перед восстановлением' };
+  function snapLabel(sn) {
+    var d = new Date(sn.at), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getDate() + '.' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ' · ур. ' + sn.lvl + ' · ' + fmt(sn.coins) + ' монет' + (sn.name ? ' · ' + esc(sn.name) : '');
+  }
+  function backupsDialog() {
+    var sn = snapsGet(), broken = null; try { broken = localStorage.getItem(BROKEN_KEY); } catch (e) { }
+    var list = sn.length ? sn.map(function (x, i) { return '<div class="bk-row"><div class="grow"><b>' + snapLabel(x) + '</b><div class="small muted">' + (WHY[x.why] || x.why) + '</div></div><button class="btn sm sec" data-act="restoreSnap" data-i="' + i + '">Вернуть</button></div>'; }).join('')
+      : '<p class="small muted">Копий пока нет — первая появится сегодня при сохранении.</p>';
+    dialog('<h2>Резервные копии</h2><p class="small">Игра сама хранит копию прогресса за каждый из последних ' + SNAP_DAYS + ' дней, а также перед сбросом, импортом и восстановлением. Копии лежат на этом устройстве — для переноса используйте «Экспорт».</p>' +
+      '<div class="bk-list">' + list + '</div>' + (broken ? '<button class="btn sec wide" data-act="brokenSave" style="margin-top:8px">⚠️ Отложенное повреждённое сохранение</button>' : ''),
+      [{ t: 'Назад к настройкам', act: 'backSettings', cls: 'sec' }]);
+  }
+  function replaceState(ns, msg) {
+    state = ns; var evs = E.tick(state, now()); D.setHero(state.hero.g, state.hero.name); saveNow(); closeAllModals(); lastWin = ''; toast(msg); go('slot');
+    if (!state.hero.chosen || !state.hero.named) enqueue(function () { genderDialog(true); });
+    handleTickEvents(evs); pumpScenes();
+  }
   function loginDialog() {
-    queuedDialog('<h2>С возвращением!</h2><p>Награда за вход — день ' + ((state.login.streak - 1) % 7 + 1) + ' из 7</p>' + loginCalendar(), [{ t: 'Забрать', act: 'claimLogin', cls: 'green' }]);
+    var L = state.login, first = !L.last && L.streak <= 1;   // 0.9.7: самый первый вход — «Добро пожаловать!»
+    var fz = L.froze ? '<p class="small" style="color:#2f6f9a">❄️ Вы пропустили день, но заморозка сохранила серию!</p>'
+      : '<p class="small muted">❄️ Заморозка серии: ' + ((L.freeze || 0) > 0 ? 'есть — простит один пропущенный день' : 'использована, вернётся за полную неделю входов') + '</p>';
+    queuedDialog('<h2>' + (first ? 'Добро пожаловать!' : 'С возвращением!') + '</h2><p>Награда за вход — день ' + ((L.streak - 1) % 7 + 1) + ' из 7</p>' + loginCalendar() + (first ? '' : fz), [{ t: 'Забрать', act: 'claimLogin', cls: 'green' }]);
   }
 
   /* ---------- действия ---------- */
@@ -1263,11 +1388,12 @@
     },
     claimDaily: function (d) { var r = E.claimDaily(state, +d.i, rng, now()); if (r.ok) { showReward('Задание выполнено!', r.reward); if (window.CLB) CLB.say('quest'); refreshAll(); } },
     claimBonus: function () { var r = E.claimDailyBonus(state, rng, now()); if (r.ok) { showReward('Все задания дня!', r.reward); if (window.CLB) CLB.say('quest'); refreshAll(); } },
-    claimLogin: function () { if ($('.dialog [data-act="claimLogin"]')) closeModal(); var r = E.claimLogin(state, rng, now()); if (r.ok) { showReward('Награда за вход: день ' + r.day, r.reward); refreshAll(); } },
+    claimLogin: function () { if ($('.dialog [data-act="claimLogin"]')) closeModal(); var r = E.claimLogin(state, rng, now()); if (r.ok) { showReward('Награда за вход: день ' + r.day, r.reward); if (r.freezeBack) toast('❄️ Неделя без пропусков — заморозка серии снова с вами', IC.energy); refreshAll(); } },
     claimAch: function (d) { var r = E.claimAch(state, d.id, rng, now()); if (r.ok) { showReward('Достижение!', r.reward); if (window.CLB) CLB.say('quest'); refreshAll(); } },
     settings: function () { settingsDialog(); },
     credits: function () { closeModal(); creditsDialog(); },
     backSettings: function () { closeModal(); settingsDialog(); },
+    goal: function () { var g = goalNow || nextGoal(); if (g.act === 'chest') ACT.chest({ i: String(g.i) }); else if (g.to) go(g.to); },
     profile: function () { profileDialog(); },
     toggleSound: function () { state.settings.sound = !state.settings.sound; S.setEnabled(state.settings.sound); save(); closeModal(); settingsDialog(); },
     export: function () {
@@ -1296,9 +1422,37 @@
       inp.click();
     },
     import: function () { dialog('<h2>Импорт</h2><p class="small bad">Текущий прогресс будет заменён.</p><textarea id="impTxt" style="width:100%;height:160px;background:#000;color:#ddd;border:1px solid var(--line);border-radius:8px;font-size:16px;user-select:text;-webkit-user-select:text"></textarea>', [{ t: 'Загрузить', act: 'doImport' }].concat(window.CLPlatform && CLPlatform.fileSave ? [{ t: 'Выбрать файл', act: 'loadFile', cls: 'sec' }] : []).concat([{ t: 'Отмена', act: 'close', cls: 'sec' }])); },
-    doImport: function () { try { state = E.deserialize($('#impTxt').value.trim(), now()); saveNow(); closeAllModals(); toast('Сохранение загружено'); go('slot'); } catch (e) { toast('Ошибка: ' + e.message); } },
-    reset: function () { dialog('<h2>Начать заново?</h2><p>Весь прогресс будет удалён без возможности восстановления.</p>', [{ t: 'Да, удалить прогресс', act: 'doReset', cls: 'sec' }, { t: 'Отмена', act: 'close' }]); },
-    doReset: function () { state = E.newState(now()); E.tick(state, now()); saveNow(); closeAllModals(); lastWin = ''; go('slot'); pumpScenes(); }
+    doImport: function () {   // 0.9.7: проверка, подтверждение со сравнением и снимок текущего прогресса
+      var txt = ($('#impTxt') && $('#impTxt').value || '').trim(), o;
+      try { o = JSON.parse(txt); } catch (e) { toast('Это не сохранение: текст повреждён или неполный'); S.error(); return; }
+      var chk = E.checkSave(o); if (!chk.ok) { toast(chk.reason); S.error(); return; }
+      try { pendingImport = E.migrate(o, now()); } catch (e) { toast('Ошибка: ' + e.message); S.error(); return; }
+      var a = state, b = pendingImport;
+      dialog('<h2>Заменить прогресс?</h2>' + effRow('Сейчас', 'ур. ' + a.level + ' · ' + fmt(E.safeCoins(a.coins)) + ' монет') + effRow('Из сохранения', 'ур. ' + b.level + ' · ' + fmt(E.safeCoins(b.coins)) + ' монет') +
+        '<p class="small muted">Текущий прогресс попадёт в «Копии» — его можно будет вернуть.</p>', [{ t: 'Да, загрузить', act: 'doImport2', cls: 'green' }, { t: 'Отмена', act: 'close', cls: 'sec' }]);
+    },
+    doImport2: function () { if (!pendingImport) return; snapshot('import'); replaceState(pendingImport, 'Сохранение загружено'); pendingImport = null; },
+    reset: function () { dialog('<h2>Начать заново?</h2><p>Весь прогресс будет удалён. Копия текущего прогресса останется в «Копиях» (Настройки).</p>', [{ t: 'Да, удалить прогресс', act: 'doReset', cls: 'sec' }, { t: 'Отмена', act: 'close' }]); },
+    doReset: function () {   // 0.9.7: после сброса — снова выбор героя, вступление и обучение (раньше игра оставалась «без героя» до перезагрузки)
+      snapshot('reset');
+      state = E.newState(now()); var evs = E.tick(state, now()); D.setHero(state.hero.g, state.hero.name); saveNow(); closeAllModals(); lastWin = ''; go('slot');
+      enqueue(function () { genderDialog(true); }); handleTickEvents(evs); pumpScenes();
+    },
+    backups: function () { closeModal(); backupsDialog(); },
+    restoreSnap: function (d) {
+      var sn = snapsGet()[+d.i]; if (!sn) return;
+      dialog('<h2>Вернуть копию?</h2><p>' + snapLabel(sn) + '</p><p class="small muted">Текущий прогресс тоже сохранится в «Копиях».</p>', [{ t: 'Да, вернуть', act: 'restoreSnap2', cls: 'green', data: 'data-i="' + (+d.i) + '"' }, { t: 'Отмена', act: 'close', cls: 'sec' }]);
+    },
+    restoreSnap2: function (d) {
+      var sn = snapsGet()[+d.i]; if (!sn) return; var ns;
+      try { ns = E.deserialize(sn.data, now()); } catch (e) { toast('Копия повреждена: ' + e.message); return; }
+      snapshot('restore'); replaceState(ns, 'Копия восстановлена');
+    },
+    brokenSave: function () {
+      var b = null; try { b = JSON.parse(localStorage.getItem(BROKEN_KEY) || 'null'); } catch (e) { }
+      if (!b) return;
+      dialog('<h2>Отложенное сохранение</h2><p class="small">Его не удалось открыть (' + esc(b.err) + '). Скопируйте текст и сохраните — его можно будет загрузить импортом после обновления игры.</p><textarea readonly style="width:100%;height:140px;font-size:12px;user-select:text;-webkit-user-select:text">' + esc(b.raw) + '</textarea>', [{ t: 'Назад', act: 'backups', cls: 'sec' }]);
+    },
   };
   function closeAllModals() { while (modalStack.length) { var m = modalStack[modalStack.length - 1]; m.onClose = null; closeModal(m); } queue = []; }
 
@@ -1345,11 +1499,12 @@
         var gained = state.energy - before.energy, gm = state.mana - before.mana;
         if (gained > 0 || gm > 0) toast('Пока вас не было (' + fmtTime(now() - before.high) + '): +' + gained + ' энергии, +' + gm + ' маны', IC.energy);
       }
-      if (src === 'backup') toast('Основное сохранение повреждено — загружена резервная копия');
+      if (src === 'backup' || src === 'snapshot') toast('Основное сохранение не открылось — загружена резервная копия. Оригинал отложен: Настройки → Копии', null, { ms: 6000 });
+      if (src === 'broken') toast('Сохранение не открылось и отложено (Настройки → Копии). Начата новая игра.', null, { ms: 6000 });
       if (state.time.rollback) toast('Часы устройства переведены назад — восстановление на паузе', IC.energy);
       if (window.__skipIntro) { state.scenes.queue = []; state.hero.chosen = true; state.tut.done = true; state.tut.news = false; state.tut.x2 = true; state.tut.x3 = true; state.tut.x4 = true; state.tut.v093 = true; state.themeAsked = true; state.seenVer = D.APP_VERSION; }
       if (!state.hero.chosen || !state.hero.named) enqueue(function () { genderDialog(true); });   // 0.9: и один раз для старых сохранений — ввести имя   // v0.6: сначала — кто унаследовал замок
-      if (window.CLV07) CLV07.onBoot(src);   // 0.7: «Что нового» и выбор стиля оформления (после выбора героя)
+      if (window.CLV07) CLV07.onBoot(src === 'broken' ? 'new' : src);   // 0.7: «Что нового» и выбор стиля оформления (после выбора героя)
       pumpScenes();
       handleTickEvents(evs);
       saveNow();
