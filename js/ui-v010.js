@@ -8,7 +8,7 @@
   function timer(end) { return '<span class="timer" data-end="' + end + '">' + U.fmtTime(end - U.now()) + '</span>'; }
   function pills(rw) { return U.rewardPills(rw); }
   function ok(r) { if (!r.ok) { U.toast(r.reason || 'Пока нельзя'); U.S.error && U.S.error(); return false; } return true; }
-  var A = U.ACT;
+  var A = U.ACT, esc = U.esc;
 
   /* ---------- вид: земля и оправа ---------- */
   function applyLook() {
@@ -178,5 +178,36 @@
   }
   if (window.CLF) { var _te = CLF.onTickEvent; CLF.onTickEvent = function (ev) { if (_te) _te.apply(this, arguments); onEv(ev); }; }
   if (window.CLT && CLT.afterSpin) { var _as = CLT.afterSpin; CLT.afterSpin = function (r) { _as.apply(this, arguments); if (r && r.v10ev) r.v10ev.forEach(onEv); }; }
+
+  /* ---------- 0.10.1: обновление APK (Android) ---------- */
+  function vnum(v) { var m = /(\d+)\.(\d+)\.(\d+)/.exec(String(v || '')); return m ? (+m[1]) * 1e6 + (+m[2]) * 1e3 + (+m[3]) : 0; }
+  var isApp = !!window.AndroidBridge, upd = null;
+  function openApk() { try { if (window.AndroidBridge && AndroidBridge.openUrl) AndroidBridge.openUrl(D.APK_URL); else window.open(D.APK_URL, '_blank'); } catch (e) { } }
+  A.v10apk = function () { openApk(); };
+  function checkApk(manual) {
+    if (!isApp || !window.fetch) return;
+    var last = +(localStorage.getItem('cl.apkChk') || 0);
+    if (!manual && Date.now() - last < 12 * 3600 * 1000) { try { upd = JSON.parse(localStorage.getItem('cl.apkNew') || 'null'); } catch (e) { } return; }
+    fetch(D.RELEASE_API, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.tag_name) return;
+      localStorage.setItem('cl.apkChk', Date.now());
+      var cur = vnum((window.AndroidBridge && AndroidBridge.appVersion && AndroidBridge.appVersion()) || D.APP_VERSION);
+      upd = vnum(j.tag_name) > cur ? { v: String(j.tag_name).replace(/^v/, '') } : null;
+      localStorage.setItem('cl.apkNew', JSON.stringify(upd));
+      if (upd) U.toast('📱 Доступно обновление ' + esc(upd.v) + ' — Настройки → «Скачать»', null, { ms: 6000 });
+    }).catch(function () { });
+  }
+  if (isApp) setTimeout(checkApk, 7000);
+  if (window.CLPlatform) {
+    var _sh = CLPlatform.settingsHTML;
+    CLPlatform.settingsHTML = function () {
+      var h = _sh ? _sh.apply(this, arguments) : '';
+      if (isApp) h += '<div class="pf-note' + (upd ? ' warn' : '') + '"><b>📱 Приложение ' + esc(D.APP_VERSION) + '</b><br>' +
+        (upd ? 'Доступно обновление ' + esc(upd.v) + '.' : 'Установлена последняя известная версия.') +
+        '<br><button class="btn sm" data-act="v10apk">' + (upd ? 'Доступно обновление — скачать' : 'Скачать APK') + '</button></div>';
+      else if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) h += '<p class="small muted">Android: <a href="' + D.APK_URL + '" target="_blank" rel="noopener">скачать APK (всегда новейший)</a></p>';
+      return h;
+    };
+  }
   window.CLV10 = { applyLook: applyLook, raidSummary: raidSummary };
 })();

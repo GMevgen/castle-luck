@@ -1,0 +1,5 @@
+# веб-файлы игры копируются сюда при сборке (см. .github/workflows/android.yml)
+app/src/main/assets/www/
+build/
+.gradle/
+local.properties
