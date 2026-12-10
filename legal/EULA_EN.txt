@@ -1,8 +1,8 @@
 END USER LICENSE AGREEMENT (EULA)
 "Castle of Luck" («Замок удачи»)
-Agreement version 1.0 · [УКАЖИТЕ дату]
+Agreement version 1.0 · 10.12.2026
 
-© [УКАЖИТЕ ник или ФИО]. All rights reserved.
+© GMevgen. All rights reserved.
 
 IMPORTANT. Please read this agreement carefully before running or installing the Game. By tapping "I accept", running the web version (PWA), installing the Android app, or otherwise using the Game, you confirm that you have read, understood and agree to these terms. If you do not agree, tap "Decline" and do not use the Game.
 
@@ -14,7 +14,7 @@ The Game is not a gambling game. Slots, bets, winnings and in-game currency exis
 The visual styles are inspired by well-known aesthetics. The Game does not use third-party logos and is not affiliated with, or endorsed by, the right holders of those aesthetics.
 
 1. PARTIES AND DEFINITIONS
-1.1. Licensor: [УКАЖИТЕ ник или ФИО] (the "Licensor"; the right holder's full name or entity and address are: [УКАЖИТЕ полное имя / наименование, город / адрес]).
+1.1. Licensor: GMevgen (the "Licensor"; the right holder's full name or entity and address are: [УКАЖИТЕ полное имя / наименование, город / адрес]).
 1.2. User — the individual who runs the web version or installs the app ("You").
 1.3. Game — the software "Castle of Luck" («Замок удачи») in all versions and forms of distribution, including:
 (a) the progressive web app (PWA) published on GitHub Pages;
@@ -95,8 +95,8 @@ Screenshots, videos and streams of the Game for non-commercial and review purpos
 14.5. Languages. This agreement is made in Russian and English; in case of discrepancy You may rely on the version in the language of Your country of residence, and in a dispute the Russian version prevails unless the law requires otherwise.
 
 15. CONTACT
-Right holder: [УКАЖИТЕ ник или ФИО]
+Right holder: GMevgen
 Email for questions, right-holder notices and infringement reports: [УКАЖИТЕ email]
 City / address: [УКАЖИТЕ город / адрес]
 
-© [УКАЖИТЕ ник или ФИО]. All rights reserved.
+© GMevgen. All rights reserved.

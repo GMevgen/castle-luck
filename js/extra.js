@@ -140,7 +140,8 @@
     var take = Math.max(Math.round(R.coins * share), Math.round(D.baseCoin(R.lvl) * D.RIVAL_ECON.minB));
     R.coins = Math.max(0, R.coins - take);
     var amt = take * (rev ? 1.5 : 1);
-    res = reward(s, destroyed ? { coinsB: amt / d.B / d.coinMul, seals: 2 } : { coinsB: amt / d.B / d.coinMul }, rng, now);
+    // 0.9.7: applyReward не умножает на coinMul, поэтому делить на него не нужно — игрок получает ровно то, что потерял сосед
+    res = reward(s, destroyed ? { coinsB: amt / d.B, seals: 2 } : { coinsB: amt / d.B }, rng, now);
     var rebuilt = R.hp.every(function (h) { return h <= 0; });
     if (rebuilt) { R.hp = [2, 2, 2, 2]; R.lvl++; R.coins = Math.min(X.rivalCap(s, rivalId, R.lvl), R.coins + Math.round(X.rivalCap(s, rivalId, R.lvl) * 0.3)); }
     logPush(s, { dir: 'out', rival: rivalId, t: now, hit: true, destroyed: destroyed, bld: bld, coins: res.coins || 0, seals: res.seals || 0, revenge: !!rev });
