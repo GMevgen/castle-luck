@@ -43,7 +43,7 @@
   D.ALBUM = { days: 60, pages: 6, stars: { C: 1, R: 2, E: 4, L: 8 },
     shop: [{ id: 'a0', stars: 40, chest: 1 }, { id: 'a1', stars: 100, chest: 2 }, { id: 'a2', stars: 250, chest: 3 }],
     page: { chest: 1, energy: 40 }, full: { chest: 3, energy: 200, seals: 50 } };
-  D.TOUR = { days: 3, bots: 20, pts: { spinPerBet: 1, triple: 5, jackpot: 30, attack: 10 },
+  D.TOUR = { days: 3, bots: 20, pts: { spinPerBet: 3, triple: 5, jackpot: 30, attack: 10 },   // 0.10.1: очки за вращение только при комбинации, ×3
     prizes: [{ to: 1, rw: { chest: 2, energy: 120, seals: 20 } }, { to: 3, rw: { chest: 1, energy: 80, seals: 10 } }, { to: 10, rw: { chest: 0, energy: 40 } }, { to: 21, rw: { energy: 15 } }],
     names: ['Барон фон Шнапс', 'Гриз Болотник', 'Леди Ровена', 'Сэр Бартоломью', 'Мельник Ганс', 'Ведьма Ягода', 'Граф Чернослив', 'Рыцарь Ульрих',
       'Купчиха Агата', 'Пират Сельдь', 'Монах Фрол', 'Принцесса Илва', 'Охотник Ярош', 'Алхимик Пиппин', 'Тролль Бубука', 'Бард Лютик', 'Капитан Крюгер', 'Фея Звонкая', 'Гном Дарвик', 'Старый Ёрш'] };
@@ -285,9 +285,9 @@
     var r = _spin.apply(this, arguments);
     if (r && r.ok !== false && r.line) {
       var t = s.time.high, T = tourEnsure(s, t, r.v10ev = []), bet = s.bet || 1, p = D.TOUR.pts;
-      var pts = p.spinPerBet * bet + (r.line.triple ? p.triple * bet : 0) + (r.line.jackpot ? p.jackpot * bet : 0) + (r.swordAttack ? p.attack : 0);
+      var pts = (r.line.combo ? p.spinPerBet * bet : 0) + (r.line.triple ? p.triple * bet : 0) + (r.line.jackpot ? p.jackpot * bet : 0) + (r.swordAttack ? p.attack : 0);
       T.pts += pts; r.tourPts = pts;
-      var w = W.partnerWin(t); if (w.on) { partnerEnsure(s, t).pts += bet; r.partnerPts = bet; }
+      var w = W.partnerWin(t); if (w.on && r.line.combo) { partnerEnsure(s, t).pts += 3 * bet; r.partnerPts = 3 * bet; }
       levelRewards(s, rng, r.v10ev); petUnlocks(s, r.v10ev);
     }
     return r;

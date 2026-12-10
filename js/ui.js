@@ -542,7 +542,8 @@
     if (r.energy) parts.push(pill(IC.energy, '+' + r.energy));
     if (r.mana) parts.push(pill(IC.mana, '+' + r.mana));
     if (r.keys) parts.push(pill(IC.key, '+' + r.keys));
-    parts.push(pill(IC.xp, '+' + fmtXp(r.xp) + ' опыта'));
+    if (r.xp > 0) parts.push(pill(IC.xp, '+' + fmtXp(r.xp) + ' опыта'));
+    if (!parts.length && !r.cards.length && r.chest == null && !r.eventItems) parts.push('<span class="pill muted">Без комбинации</span>');
     if (r.eventItems) parts.push(pill(E.currentEvent(now()).ev.item.img, '+' + r.eventItems));
     if (r.cards.length) parts.push(pill(IC.cards, '+' + r.cards.length));
     if (r.chest != null) parts.push(pill(D.CHESTS[r.chest].img, r.chestSlot >= 0 ? 'сундук!' : 'нет места'));
@@ -1070,26 +1071,35 @@
 
   /* ---------- прочие окна ---------- */
   function paytableDialog() {
-    var st = E.paytableStats();
+    var st = E.paytableStats(), d = E.derived(state), bet = state.bet || 1, B = d.B;
+    var num = function (x) { return String(Math.round(x * 1000) / 1000).replace('.', ','); };
+    function cell(id, n) {
+      var p = D.PAYTABLE[id], m = '', v = '';
+      if (p.coins) { if (!p.coins[n]) return '<span class="muted">—</span>'; m = '×' + num(Math.round(p.coins[n] * bet * 100) / 100); v = '<img src="' + IC.coin + '">' + fmt(p.coins[n] * B * bet); }
+      else if (p.energy) { if (!p.energy[n]) return '<span class="muted">—</span>'; m = '+' + num(p.energy[n] * bet); v = '<img src="' + IC.energy + '">' + num(p.energy[n] * bet) + ' эн.'; }
+      else if (p.mana) { if (!p.mana[n]) return '<span class="muted">—</span>'; m = '+' + num(p.mana[n] * bet); v = num(p.mana[n] * bet) + ' маны'; }
+      else if (p.keys) { if (!p.keys[n]) return '<span class="muted">—</span>'; m = '+' + p.keys[n]; v = '<img src="' + IC.key + '">' + p.keys[n] + ' кл.'; }
+      else if (p.attack) { if (!p.attack[n]) return '<span class="muted">—</span>'; m = '⚔'; v = 'атака соседа'; }
+      else if (p.raid) { if (!p.raid[n]) return '<span class="muted">—</span>'; m = '⛏'; v = 'набег-раскопки'; }
+      else if (p.cards) { if (!p.cards[n]) return '<span class="muted">—</span>'; m = '+' + num(p.cards[n]); v = '<img src="' + IC.cards + '">' + (p.cards[n] === 1.5 ? '1–2 карты' : '1–' + p.cards[n] + ' карты'); }
+      else if (p.chest) { if (p.chest[n] < 0) return '<span class="muted">—</span>'; m = ''; v = '<img src="' + D.CHESTS[p.chest[n]].img + '">' + D.CHESTS[p.chest[n]].name.split(' ')[0].toLowerCase() + ' сундук'; }
+      return '<b class="ptm">' + m + '</b><span class="ptv">' + v + '</span>';
+    }
     var rows = D.SYMBOLS.map(function (s) {
-      var p = D.PAYTABLE[s.id], c = [1, 2, 3].map(function (n) {
-        if (p.coins) return p.coins[n] ? '×' + String(p.coins[n]).replace('.', ',') + ' B' : '—';
-        if (p.energy) return p.energy[n] ? '+' + p.energy[n] + ' эн.' : '—';
-        if (p.xp) return '+' + p.xp[n] + ' оп.';
-        if (p.mana) return '+' + p.mana[n] + ' маны';
-        if (p.keys) return p.keys[n] ? '+' + p.keys[n] + ' кл.' : '—';
-        if (p.attack) return p.attack[n] ? '⚔ атака' : '—';
-        if (p.raid) return p.raid[n] ? 'набег' : '—';
-        if (p.cards) return n === 1 ? String(D.CARD_CHANCE_ONE_SYMBOL * 100).replace('.', ',') + '% карта' : n === 2 ? '50%: 1 карта' : '1–' + p.cards[n] + ' карты';
-        if (p.chest) return p.chest[n] < 0 ? '—' : D.CHESTS[p.chest[n]].name.split(' ')[0];
-        return '—';
-      });
-      return '<tr><td><img src="' + s.img + '"></td><td style="text-align:left">' + s.name + ' <span class="muted small">(' + D.STRIP_COUNTS[s.id] + '/' + D.STRIP.length + ')</span></td><td>' + c.join('</td><td>') + '</td></tr>';
+      return '<tr><td class="pts"><img src="' + s.img + '"><span>' + s.name + (s.id === 'crown' ? '<i>джекпот</i>' : '') + '</span></td><td>' + cell(s.id, 2) + '</td><td>' + cell(s.id, 3) + '</td></tr>';
     }).join('');
-    dialog('<h2>Таблица выплат</h2><div style="overflow-x:auto"><table class="paytable" style="width:100%;border-collapse:collapse"><tr class="muted small"><td></td><td></td><td>×1</td><td>×2</td><td>×3</td></tr>' + rows + '</table></div>' +
-      '<p class="small" style="text-align:left">Награды за каждый символ складываются и умножаются на ставку. B — базовая монета вашего уровня (сейчас ' + fmt(E.derived(state).B) + '). Каждое вращение также даёт ' + fmtXp(D.BASE_XP_PER_BET * D.XP_MUL) + ' опыта за единицу ставки и ' + String(D.CARD_CHANCE_BASE * 100).replace('.', ',') + '% шанс карты. Карты с символов выпадают каждая с шансом ' + Math.round(D.CARD_DROP_MUL * 100) + '% (при трёх в ряд — минимум одна), в среднем ' + String(st.cards.toFixed(3)).replace('.', ',') + ' карты за вращение. Опыт за свитки в таблице указан до общего множителя ×' + String(D.XP_MUL).replace('.', ',') + '.</p>' +
-      '<p class="small" style="text-align:left"><b>Возврат монет (RTP): ' + (st.coinsPity * 100).toFixed(2) + '%</b> от ставки в монетах B (без бонусов замка). Колесо щедро к упорным: три короны непременно выпадут в течение нескольких десятков вращений (в среднем раз в ~' + Math.round(st.cycle) + '), а иногда и раньше — просто крутите. Возврат энергии с барабанов: ' + (st.energy * 100).toFixed(1) + '% (плюс шкала событий). Три в ряд: ' + (st.triplesPity * 100).toFixed(2) + '%.</p>' +
-      '<p class="small muted" style="text-align:left">Генератор: crypto.getRandomValues (криптостойкий), выбор позиции каждого барабана без смещения (отбраковка значений). Барабаны независимы; единственное исключение — гарантированный джекпот.</p>');
+    var xp = fmtXp(D.BASE_XP_PER_BET * D.XP_MUL * bet);
+    dialog('<h2>Таблица комбинаций</h2>' +
+      '<p class="ptbet small">Ставка <b>×' + bet + '</b> · одна ставка = <b>' + fmt(B) + '</b> <img src="' + IC.coin + '"></p>' +
+      '<div class="ptwrap"><table class="paytable pt2"><tr class="muted small"><td>Символ</td><td>2 одинаковых</td><td>3 одинаковых</td></tr>' + rows + '</table></div>' +
+      '<div class="ptnote small"><b>Комбинация</b> — 2 или 3 одинаковых символа на линии. <b>Без комбинации вращение ничего не даёт.</b></div>' +
+      '<ul class="ptlist small">' +
+      '<li>Сверху в ячейке — множитель (×N — во сколько раз больше ставки в монетах), снизу — сколько получите при вашей ставке ×' + bet + '.</li>' +
+      '<li>При любой комбинации: +' + xp + ' опыта. Предметы события, сбора дня, очки турнира и совместного события тоже начисляются только за комбинации.</li>' +
+      '<li>Три короны — джекпот: он непременно выпадет в течение нескольких десятков вращений (в среднем раз в ~' + Math.round(st.cycle) + ').</li>' +
+      '<li><b>Возврат монет (RTP): ' + (st.coinsPity * 100).toFixed(1).replace('.', ',') + '%</b> от ставки (без бонусов замка). Комбинация выпадает примерно в каждом ' + (1 / 0.3336).toFixed(1).replace('.', ',') + '-м вращении.</li>' +
+      '</ul>' +
+      '<p class="small muted" style="text-align:left">Генератор: crypto.getRandomValues (криптостойкий). Барабаны независимы; единственное исключение — гарантированный джекпот.</p>');
   }
   /* ---------- v0.6: выбор героя ---------- */
   function genderDialog(first) {

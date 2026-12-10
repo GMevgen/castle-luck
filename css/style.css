@@ -780,3 +780,21 @@ html{touch-action:manipulation}
 .frame-b{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:12px;background:var(--paper);border:1px solid var(--line);font-size:12.5px;font-weight:800;color:var(--ink)}
 .frame-b i{width:34px;height:34px;border-radius:50%;background:var(--paper2);box-shadow:0 0 0 4px var(--c),0 0 10px var(--c)}
 .frame-b.on{outline:3px solid #6bbd8f}.frame-b.dis{opacity:.45}.frame-b small{font-weight:600;opacity:.8}
+
+/* 0.10.1: таблица комбинаций */
+.ptbet{margin:2px 0 6px}.ptbet img{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin:0 2px}
+.ptwrap{overflow-x:auto}
+.paytable.pt2{width:100%;border-collapse:collapse;table-layout:fixed}
+.paytable.pt2 td{padding:5px 3px;text-align:center;vertical-align:middle}
+.paytable.pt2 td:first-child{width:34%}
+.paytable.pt2 .pts{text-align:left;display:flex;align-items:center;gap:6px}
+.paytable.pt2 .pts img{width:34px;height:34px;flex:none}
+.paytable.pt2 .pts span{font-size:12px;line-height:1.15}
+.paytable.pt2 .pts i{display:block;font-size:10px;color:#b8860b;font-style:normal;font-weight:700}
+.paytable.pt2 .ptm{display:block;font-size:15px;line-height:1.2}
+.paytable.pt2 .ptv{display:flex;align-items:center;justify-content:center;gap:2px;font-size:11px;opacity:.85;line-height:1.2;margin-top:1px}
+.paytable.pt2 .ptv img{width:14px;height:14px;border-radius:3px}
+.paytable.pt2 tr:nth-child(even) td{background:rgba(122,82,38,.06)}
+.ptnote{margin:8px 0 4px;padding:6px 8px;border-radius:10px;background:rgba(214,160,60,.16);text-align:left}
+.ptlist{text-align:left;padding-left:18px;margin:4px 0}
+.ptlist li{margin:3px 0}
