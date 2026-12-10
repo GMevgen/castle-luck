@@ -695,7 +695,8 @@
     active.forEach(function (j) {
       var b = D.BLD_BY_ID[j.id], k = E.buildSkipCost(state, j, t), i = q.indexOf(j);
       h += '<div class="bjob"><img src="' + b.img + '"><div class="grow"><b>' + b.name + ' → ' + j.to + '</b><div class="small">Готово через ' + timerSpan(j.end) + '</div>' + bar(t - j.start, j.end - j.start, 'blue') + '</div>' +
-        '<button class="btn sm ' + (state.keys >= k ? '' : 'dis') + '" data-act="skipBuild" data-i="' + i + '"><img src="' + IC.key + '">' + k + '</button></div>';
+        '<button class="btn sm ' + (state.keys >= k ? '' : 'dis') + '" data-act="skipBuild" data-i="' + i + '" aria-label="Ускорить за ключи"><img src="' + IC.key + '">' + k + '</button>' +
+        (CL.V010 ? (function () { var c = CL.V010.skipCoinsCost(state, j, t); return '<button class="btn sm ' + (state.coins >= c ? '' : 'dis') + '" data-act="skipCoins" data-i="' + i + '" aria-label="Ускорить за монеты"><img src="' + IC.coin + '">' + fmtK(c) + '</button>'; })() : '') + '</div>';
     });
     for (var f = active.length; f < d.builders; f++) h += '<div class="bjob free">' + (waiting.length ? 'Строитель ждёт: сначала нужен предыдущий уровень' : 'Свободный строитель — нажмите на постройку на карте') + '</div>';
     waiting.forEach(function (j) {
@@ -1357,6 +1358,7 @@
       S.build(); toast(D.BLD_BY_ID[d.id].name + ' → ' + r.to + ': ' + (r.started ? 'стройка началась, ' + fmtTime(r.ms) : 'добавлено в очередь') + (r.crops ? ' · −' + r.crops + ' ' + D.FARM.crop.ico : ''), D.BLD_BY_ID[d.id].img); if (window.CLB) CLB.say('build'); haptic(20);
       handleTickEvents(r.ev); refreshAll(); pumpScenes();
     },
+    skipCoins: function (d) { var r = CL.V010.skipCoins(state, +d.i, now()); if (!r.ok) return fail(r); handleTickEvents(r.ev); refreshAll(); },
     skipBuild: function (d) { var r = E.skipBuild(state, +d.i, now()); if (!r.ok) return fail(r); handleTickEvents(r.ev); refreshAll(); },
     cancelBuild: function (d) { var r = E.cancelBuild(state, +d.i, now()); if (!r.ok) return fail(r); toast('Заказ отменён, возвращено ' + fmt(r.coins) + ' монет' + (r.crops ? ' и ' + r.crops + ' ' + D.FARM.crop.ico : ''), IC.coin); refreshAll(); },
     research: function (d) { var r = E.research(state, d.id, now()); if (!r.ok) return fail(r); S.spell(); toast('Исследование началось: ' + D.SKILL_BY_ID[d.id].name + ' · ' + fmtTime(r.ms), D.SKILL_BY_ID[d.id].img); refreshAll(); },

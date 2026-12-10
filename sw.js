@@ -1,7 +1,7 @@
 /* Service Worker «Замок удачи»: кэширует ВСЕ файлы игры при первой загрузке → полная игра офлайн.
    Версия кэша = хэш содержимого; новая версия ставится в фоне и ждёт, пока игрок нажмёт «Обновить». */
 'use strict';
-var VERSION = '370eeffbee9d';
+var VERSION = 'bb733165b1f9';
 var CACHE = 'castle-luck-' + VERSION;
 var ASSETS = [
 "./",
@@ -35,9 +35,11 @@ var ASSETS = [
 "js/ui-v07.js",
 "js/ui-v08.js",
 "js/ui-v096.js",
+"js/ui-v010.js",
 "js/ui.js",
 "js/v08.js",
 "js/v096.js",
+"js/v010.js",
 "legal/DISCLAIMER_EN.txt",
 "legal/DISCLAIMER_RU.txt",
 "legal/EULA_EN.txt",
