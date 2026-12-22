@@ -1,6 +1,6 @@
 DISCLAIMER
 "Castle of Luck" («Замок удачи»)
-Version 1.0 · [УКАЖИТЕ дату]
+Version 1.0 · 10.12.2026
 
 All characters, places and events in the game are fictional. Any resemblance to real persons, living or dead, to real events or to real places is purely coincidental.
 
@@ -14,7 +14,7 @@ Suggested age: 12+. The game contains simplified slots with in-game currency (no
 
 The game is provided "as is", without warranties. The full terms are in the End User License Agreement (EULA).
 
-Right holder: [УКАЖИТЕ ник или ФИО]
+Right holder: GMevgen
 Email: [УКАЖИТЕ email]
 City / address: [УКАЖИТЕ город / адрес]
 Jurisdiction: [УКАЖИТЕ юрисдикцию]

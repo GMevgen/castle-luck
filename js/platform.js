@@ -33,8 +33,7 @@
 
   /* ---------- iOS: жесты ---------- */
   if (doc) {
-    // щипок-масштаб (iOS игнорирует user-scalable=no)
-    doc.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+    // 0.9.7: масштабирование щипком снова разрешено (доступность); двойной тап по-прежнему не зумит
     doc.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
     // долгий тап по картинкам не должен открывать меню «Сохранить изображение»
     doc.addEventListener('contextmenu', function (e) { if (!e.target.closest || !e.target.closest('textarea,input')) e.preventDefault(); });

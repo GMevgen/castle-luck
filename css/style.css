@@ -684,3 +684,72 @@ textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .tdig.v096 .tdhint{color:#f4ead6;margin-bottom:4px}
 .tdig.v096 .hole em{font:800 11px var(--hand,inherit);color:#ffe7a0;font-style:normal}
 .tdig.v096 .tdholes{grid-template-columns:repeat(2,1fr)}
+
+/* ---------- 0.9.7 ---------- */
+/* строка «что дальше» — по умолчанию скрыта; на невысоких экранах заменяет полосу события */
+.goalline{display:none;align-items:center;gap:8px;width:100%;padding:5px 6px 5px 10px;border-radius:14px;background:rgba(255,250,238,.9);border:1px solid var(--line);
+  font:800 13px var(--body);color:var(--ink);text-align:left;box-shadow:0 2px 6px rgba(90,60,20,.15)}
+.goalline .gl-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goalline .gl-ev{flex:none;font-size:11.5px}
+/* экраны до 740 px в высоту (iPhone SE/8, многие Android): кнопка «Крутить» без прокрутки */
+@media (max-height:740px){
+  #app:not(.slot-deco) .slot{gap:5px;padding-top:6px;padding-bottom:8px}
+  #app:not(.slot-deco) .slot .evstrip{display:none}
+  #app:not(.slot-deco) .slot .goalline{display:flex}
+  #app:not(.slot-deco) .evbar{padding:3px 6px 3px 4px;gap:6px}
+  #app:not(.slot-deco) .evbar .ico,#app:not(.slot-deco) .evbar .ico img{width:34px;height:34px;border-radius:9px}
+  #app:not(.slot-deco) .evbar .trk{height:20px}
+  #app:not(.slot-deco) .machine{margin-top:6px;padding:9px 8px}
+  #app:not(.slot-deco) .machine .title{font-size:17px;margin:-4px 0 3px}
+  #app:not(.slot-deco) .winline{min-height:30px}
+  #app:not(.slot-deco) .spinbtn{height:72px;font-size:28px}
+  #app:not(.slot-deco) .betbox .arrows button{height:34px}
+  #app:not(.slot-deco) .toggle{min-height:34px}
+  #app:not(.slot-deco) #evTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px!important}
+  #app:not(.slot-deco) .evbar .trk span{font-size:11.5px}
+  #app:not(.slot-deco) .dbar{margin-top:0;padding:3px 6px 3px 4px;gap:6px}
+  #app:not(.slot-deco) .dbar .ico{width:34px;height:34px;border-radius:9px}
+  #app:not(.slot-deco) .dbar .ico img{width:30px;height:30px}
+  #app:not(.slot-deco) .dbar .trk{height:14px}
+  #app:not(.slot-deco) .winline{font-size:13px;line-height:1.2}
+  #app:not(.slot-deco) .betbox{gap:2px}
+  #app:not(.slot-deco) .betbox .val{font-size:21px;line-height:1.1}
+}
+@media (max-height:600px){
+  #app:not(.slot-deco) .spinbtn{height:62px;font-size:24px}
+  #app:not(.slot-deco) .machine::before{display:none}
+  #app:not(.slot-deco) .machine .title{display:none}
+}
+/* узкие экраны (320 px): АВТО/ТУРБО не вылезают за край */
+@media (max-width:340px){
+  .controls{gap:6px}
+  .betbox{width:80px}
+  .betbox .arrows button{width:36px}
+  .side{width:58px}
+  .toggle{font-size:10.5px;padding:0 2px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .spinbtn{font-size:26px;letter-spacing:1px}
+  .tabs{gap:4px}
+  .tabs button{font-size:13px;padding:1px 3px}
+}
+.tabs button{min-width:0}
+/* шапка мини-лавки не переносится посреди счётчика */
+.mshop-h{margin:14px 0 6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mshop-h .pill{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:13px}
+.mshop-h .pill img{width:18px;height:18px}
+/* резервные копии */
+.bk-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}
+.bk-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:12px;background:rgba(255,250,238,.8);border:1px solid var(--line);text-align:left}
+/* двойной тап не масштабирует, щипок — можно */
+html{touch-action:manipulation}
+/* на компьютере вокруг игры — спокойный фон, а не красно-бежевая «половинка» */
+@media (min-width:600px){
+  html,body{background:radial-gradient(ellipse at 50% 30%,#5a2318,#2a0f0a 75%)}
+}
+/* «Уменьшить движение» в системе */
+@media (prefers-reduced-motion:reduce){
+  .particle,.flyitem,.coinfly{display:none!important}
+  .evbar .trk i::after{animation:none}
+  .bigwin,.bigwin *{animation-duration:.01ms!important;animation-iteration-count:1!important}
+  .reel.win .hl{animation:none}
+  .evbar.burst,.evbar .ico.bump img{animation:none}
+}

@@ -155,7 +155,7 @@
     var tile = function (act, img, name, sub, txt) { return '<button class="mtile" data-act="' + act + '"><img src="' + img + '" alt=""><div class="grow"><b>' + name + '</b><div class="small ok">' + sub + '</div><div class="small muted">' + txt + '</div></div></button>'; };
     return tile('mSearch', 'img/story/6.webp', '🔍 Поиск', 'Попыток сегодня: ' + m.search + ' из ' + D.MINI.searchTries, 'Найдите 5 предметов на картинке за ' + D.MINI.searchTime + ' с. Энергия, монетки-мини и редкий шанс на ультраредкую карту.') +
       tile('mSweep', 'img/sym/5.webp', '💣 Магический сапёр', 'Партий сегодня: ' + m.sweep + ' из ' + D.MINI.sweepTries, 'Поле 9×9: бонусы копятся в котелке, мина забирает 75%. Откройте всё — котелок ×2.') +
-      '<h3 style="margin:14px 0 6px">Мини-лавка · <img src="img/daily/6.webp" style="width:20px;vertical-align:-4px"> ' + m.coins + ' монеток-мини</h3>' +
+      '<h3 class="mshop-h">Мини-лавка <span class="pill"><img src="img/daily/6.webp" alt="">' + m.coins + ' монеток-мини</span></h3>' +
       D.MINI_SHOP.map(function (it) {
         var left = it.day - (st().mini.shop[it.id] || 0), amt = it.energy || it.mana || it.seals || it.keys;
         return '<div class="rv"><img src="' + U.IC[it.ico] + '" alt=""><div class="grow"><b>' + it.name + ' ×' + amt + '</b><div class="small muted">сегодня ещё ' + left + '</div></div><button class="btn sm ' + (m.coins >= it.price && left > 0 ? 'green' : 'sec') + '" data-act="mBuy" data-id="' + it.id + '">' + it.price + ' мини</button></div>';
@@ -185,7 +185,7 @@
       var cell = cells[i], cx = cell % 4, cy = (cell / 4) | 0, x = (cx + 0.15 + U.rng.float() * 0.7) * 25, yy = (cy + 0.15 + U.rng.float() * 0.7) * 20;
       return '<img class="hid" data-i="' + i + '" src="' + it.img + '" style="left:' + x.toFixed(1) + '%;top:' + yy.toFixed(1) + '%;transform:translate(-50%,-50%) rotate(' + (U.rng.int(70) - 35) + 'deg);width:' + (30 + U.rng.int(14)) + 'px">';
     }).join('');
-    var el = overlay('mg-search', '<div class="mgh"><b>🔍 Поиск</b><span id="sTime" class="pill">' + D.MINI.searchTime + ' с</span><span id="sFound" class="pill">0/' + targets.length + '</span><button class="btn sec sm" data-x="quit">✕</button></div>' +
+    var el = overlay('mg-search', '<div class="mgh"><b>🔍 Поиск</b><span id="sTime" class="pill">' + D.MINI.searchTime + ' с</span><span id="sFound" class="pill">0/' + targets.length + '</span><button class="btn sec sm" data-x="quit" aria-label="Выйти">✕</button></div>' +
       '<div class="sfield" style="background-image:url(' + bg + ')">' + items + '</div>' +
       '<div class="slist">' + targets.map(function (t, i) { return '<div class="st" data-t="' + i + '"><img src="' + t.img + '"><span>' + t.name + '</span></div>'; }).join('') + '</div>');
     var found = {}, nf = 0, left = D.MINI.searchTime, done = false;
@@ -209,7 +209,7 @@
   var flagMode = false, flags = {};
   function sweepGame(cont) {
     if (!cont) { var r0 = X.sweepNew(st(), U.now()); if (!r0.ok) { U.toast(r0.reason); return; } flags = {}; U.saveNow(); }
-    var el = overlay('mg-sweep', '<div class="mgh"><b>💣 Сапёр</b><span class="pill" id="wPot"></span><button class="btn sec sm" id="wFlag">🚩</button><button class="btn sec sm" data-x="quit">✕</button></div><div class="sgrid" id="sg"></div><div class="swb"><div class="small muted" id="wMsg">Первая клетка всегда безопасна. Цифра — сколько мин рядом. Бонусы падают в котелок.</div><button class="btn green wide" id="wCash">Забрать котелок</button></div>');
+    var el = overlay('mg-sweep', '<div class="mgh"><b>💣 Сапёр</b><span class="pill" id="wPot"></span><button class="btn sec sm" id="wFlag">🚩</button><button class="btn sec sm" data-x="quit" aria-label="Выйти">✕</button></div><div class="sgrid" id="sg"></div><div class="swb"><div class="small muted" id="wMsg">Первая клетка всегда безопасна. Цифра — сколько мин рядом. Бонусы падают в котелок.</div><button class="btn green wide" id="wCash">Забрать котелок</button></div>');
     var g = st().mini.sw;
     function draw() {
       g = st().mini.sw; if (!g) return;

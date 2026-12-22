@@ -32,3 +32,7 @@ h2{text-shadow:0 0 10px rgba(255,60,200,.55)}
 .tdres .btn{background:#7a0a5e;border-color:#ff7ad9}
 .ms .pts{color:#ff7ad9}
 .petq .ms.done,.ms.done{opacity:1}
+
+/* 0.9.7: строка «что дальше» — как полоса события */
+.goalline{background:rgba(9,10,20,0.88);box-shadow:0 2px 6px rgba(8,8,23,0.15)}
+.bk-row{background:rgba(9,10,20,0.8)}

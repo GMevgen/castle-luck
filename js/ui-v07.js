@@ -56,7 +56,7 @@
       return '<button class="btn sec wide" data-act="v07theme">🎨 Стиль оформления: ' + t.name + ' — сменить</button><div style="height:8px"></div>' +
         '<button class="btn sec wide" data-act="v07history">📰 Что нового: история версий</button><div style="height:8px"></div>';
     },
-    onBoot: function () {
+    onBoot: function (src) {
       var s = st();
       // тема из сохранения главнее (импорт сохранения, другой браузер); ?theme= в адресе — главнее сохранения
       var urlTheme = /[?&]theme=([a-z]+)/.test(location.search);
@@ -67,6 +67,8 @@
       s.theme = cur();
       var updated = s.seenVer !== D.APP_VERSION;
       if (updated) U.enqueue(function () { whatsNew(s.seenVer, U.dequeue); });
+      // 0.9.7: новичок начинает со стиля по умолчанию — меньше экранов до первого вращения; сменить стиль можно в Настройках → Стиль
+      if (!s.themeAsked && src === 'new') s.themeAsked = true;
       if (!s.themeAsked) U.enqueue(function () { picker(updated ? 'offer' : 'first', U.dequeue); });
     }
   };

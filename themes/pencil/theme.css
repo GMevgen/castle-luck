@@ -37,3 +37,7 @@ h1,h2,.machine .title{font-size:1.26em}
 .set-t.on{background:rgba(217,164,65,.14)!important}
 .set-t.on b{background:#2b5e22;color:#fff}
 .set-t b{background:rgba(0,0,0,.35);opacity:1}
+
+/* 0.9.7: строка «что дальше» — как полоса события */
+.goalline{background:rgba(32,29,26,0.88);box-shadow:0 2px 6px rgba(17,15,14,0.15)}
+.bk-row{background:rgba(32,29,26,0.8)}

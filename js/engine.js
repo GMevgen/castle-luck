@@ -11,7 +11,10 @@
   /* ---------- время ---------- */
   function dayIndex(t) { return Math.floor((t - new Date(t).getTimezoneOffset() * MIN) / DAY); }
   function dayKey(t) { var d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  E.dayIndex = dayIndex; E.dayKey = dayKey;
+  /* 0.9.7: местная полночь дня с номером dayIndex и ключ дня «n дней назад» по календарю (без ошибки на час при переводе часов) */
+  function localMidnight(di) { var d = new Date(di * DAY); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).getTime(); }
+  function dayKeyBack(t, n) { var d = new Date(t); d.setDate(d.getDate() - n); return dayKey(d.getTime()); }
+  E.dayIndex = dayIndex; E.dayKey = dayKey; E.localMidnight = localMidnight; E.dayKeyBack = dayKeyBack;
 
   /* Защита от перевода часов назад: «эффективное время» никогда не уменьшается.
      Если часы отвели назад, таймеры стоят, пока реальное время не догонит максимум. */
@@ -36,7 +39,7 @@
       spells: { active: {}, cd: {}, rewindMin: 0 },
       stats: { spins: 0, coinsWon: 0, cardsGot: 0, upgrades: 0, chestsOpened: 0, spellsCast: 0, treasuryCollects: 0,
                triples: 0, jackpots: 0, researched: 0, energySpent: 0, coinsLost: 0, bestWin: 0, eventStages: 0 },
-      daily: null, login: { last: null, streak: 0, pending: false },
+      daily: null, login: { last: null, streak: 0, pending: false, freeze: 1, froze: false },   // 0.9.7: freeze — «заморозка серии» (прощает один пропущенный день)
       story: { ch: 1, base: {}, seen: 0, finished: false },
       ach: {}, event: { inst: -1, items: 0, stage: 0 },
       bet: 1, settings: { sound: true, turbo: false, music: false, vibro: true, hatch: true, barks: true },   // 0.9.3: музыка, вибрация, штриховка, реплики
@@ -124,6 +127,16 @@
     o.coins = E.safeCoins(o.coins);   // 0.7.1: монеты без лимита, но всегда конечное целое ≥ 0
     return o;
   };
+  /* 0.9.7: похоже ли это на сохранение «Замка удачи» (для импорта): любой посторонний JSON раньше превращался в пустой прогресс */
+  E.checkSave = function (o) {
+    var bad = { ok: false, reason: 'Это не сохранение «Замка удачи»' };
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return bad;
+    var v = o.v || o.version || 0;
+    if (v > D.SAVE_VERSION) return { ok: false, reason: 'Сохранение из более новой версии игры — сначала обновите игру' };
+    if (v === 1) return ('gold' in o && 'lvl' in o) ? { ok: true, v: 1 } : bad;
+    if (v >= 2 && typeof o.level === 'number' && o.level >= 1 && typeof o.coins === 'number' && o.stats && typeof o.stats === 'object' && o.bld && typeof o.bld === 'object') return { ok: true, v: v };
+    return bad;
+  };
   E.serialize = function (s) { return JSON.stringify(s); };
   E.deserialize = function (str, now) { return E.migrate(JSON.parse(str), now); };
 
@@ -138,8 +151,8 @@
     var inst = Math.floor(dayIndex(now) / D.EVENT_DAYS);
     var ev = D.EVENTS[((inst % D.EVENTS.length) + D.EVENTS.length) % D.EVENTS.length];
     var startDay = inst * D.EVENT_DAYS;
-    var start = (startDay * DAY) + new Date(startDay * DAY).getTimezoneOffset() * MIN;
-    var end = start + D.EVENT_DAYS * DAY;
+    // 0.9.7: границы — местная полночь календарного дня (раньше смещение бралось на UTC-полночь, и при переходе на летнее/зимнее время граница уезжала на час)
+    var start = localMidnight(startDay), end = localMidnight(startDay + D.EVENT_DAYS);
     var nextEv = D.EVENTS[(((inst + 1) % D.EVENTS.length) + D.EVENTS.length) % D.EVENTS.length];
     return { inst: inst, ev: ev, start: start, end: end, next: nextEv };
   };
@@ -222,10 +235,12 @@
     var dk = dayKey(t);
     if (!s.daily || s.daily.day !== dk) newDaily(s, t, dk);
     if (s.login.last !== dk && !s.login.pending) {
-      var yesterday = dayKey(t - DAY);
-      s.login.streak = (s.login.last === yesterday) ? s.login.streak + 1 : 1;
-      s.login.pending = true; s.login.day = dk;
-      ev.push({ type: 'login' });
+      var yesterday = dayKeyBack(t, 1), froze = false;
+      // 0.9.7: заморозка серии — пропущен ровно один день, а заморозка есть: серия продолжается
+      if (s.login.last && s.login.last !== yesterday && s.login.last === dayKeyBack(t, 2) && (s.login.freeze || 0) > 0) { s.login.freeze--; froze = true; }
+      s.login.streak = (s.login.last === yesterday || froze) ? s.login.streak + 1 : 1;
+      s.login.pending = true; s.login.day = dk; s.login.froze = froze;
+      ev.push({ type: 'login', froze: froze });
     }
     // событие
     var ce = E.currentEvent(t);
@@ -711,8 +726,10 @@
   E.claimLogin = function (s, rng, now) {
     if (!s.login.pending) return { ok: false };
     var day = (s.login.streak - 1) % 7, rw = D.LOGIN[day];
-    s.login.pending = false; s.login.last = s.login.day;
-    return { ok: true, day: day + 1, reward: applyReward(s, rw, rng, null, now) };
+    s.login.pending = false; s.login.last = s.login.day; s.login.froze = false;
+    // 0.9.7: полная неделя серии возвращает заморозку
+    var freezeBack = false; if (day === 6 && (s.login.freeze || 0) < 1) { s.login.freeze = 1; freezeBack = true; }
+    return { ok: true, day: day + 1, reward: applyReward(s, rw, rng, null, now), freezeBack: freezeBack };
   };
   /* ---------- шкала события (v2) ---------- */
   E.barStage = function (stage) { return stage < D.EVENT_BAR.length ? D.EVENT_BAR[stage] : D.EVENT_BAR_LOOP; };
