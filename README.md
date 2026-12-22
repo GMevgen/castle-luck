@@ -3,9 +3,10 @@
 Офлайн-слот-тайкун для телефона и браузера: колесо судьбы, замок Вальдмор и его постройки, коллекции карт, праздники, набеги, ферма, питомец и сюжет с вороном Карром. Без покупок.
 
 **Играть:** https://gmevgen.github.io/castle-luck/ — откройте в Chrome или Safari и добавьте на главный экран (PWA, работает без интернета).
-**Android:** [download/castle-luck.apk](download/castle-luck.apk).
+**Android:** [castle-luck.apk — всегда новейшая версия](https://github.com/GMevgen/castle-luck/releases/latest/download/castle-luck.apk) (все релизы: [Releases](https://github.com/GMevgen/castle-luck/releases)). Приложение само подскажет о новой версии: «Доступно обновление — скачать».
+**iPhone:** откройте ссылку в Safari → «Поделиться» → «На экран Домой»; игра обновляется сама (при запуске или когда сворачиваете).
 
-Текущая версия — **0.9.7 (бета)**. Полный список изменений — в игре: Настройки → «Что нового».
+Текущая версия — **0.10.1 (бета)**. Полный список изменений — в игре: Настройки → «Что нового».
 
 | Аниме | Киберпанк | Карандаш | Монеточка |
 |---|---|---|---|
@@ -33,6 +34,15 @@ python3 -m http.server 8000
 - `js/engine.js` (+ `extra.js`, `v08.js`, `v096.js`) — логика без DOM, сохранение и миграции (`SAVE_VERSION`);
 - `js/ui*.js` — интерфейс; `themes/<стиль>/` — картинки и CSS стилей;
 - `sw.js` — офлайн-кэш: при каждом выпуске меняйте `VERSION` (и `version.txt`), иначе установленная PWA не обновится.
+
+## Сборка APK (Android)
+
+Исходники обёртки — в `android/` (WebView + офлайн-копия игры, мост `AndroidBridge`). Сборка — GitHub Actions (`.github/workflows/android.yml`):
+
+- тег `v*` (например `git tag v0.10.2 && git push origin v0.10.2`) → APK собирается и выкладывается в Release с файлом `castle-luck.apk`; ссылка `releases/latest/download/castle-luck.apk` всегда ведёт на новейший релиз;
+- версия берётся из `APP_VERSION` в `js/data.js`; перед тегом поднимайте её вместе с `sw.js`/`version.txt`;
+- подпись: если заданы секреты репозитория `ANDROID_KEYSTORE_BASE64` (PKCS12 в base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` — используется ваш ключ; иначе общий ключ `android/castle-luck-debug.p12` (пароль `android`) — публичный, годится для бета-теста;
+- файл `download/castle-luck.apk` больше не обновляется — после слияния его лучше удалить.
 
 ## История версий (кратко)
 

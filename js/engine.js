@@ -296,7 +296,7 @@
     return E.giveCard(s, card.id, t);
   };
   /* v0.6: «вдвое реже» — каждая карта с символов остаётся с шансом D.CARD_DROP_MUL */
-  E.dropCards = function (n, rng, min) { var k = 0; for (var i = 0; i < n; i++) if (rng.chance(D.CARD_DROP_MUL)) k++; return Math.max(min || 0, k); };
+  E.dropCards = function (n, rng, min) { var k = 0, whole = Math.floor(n); for (var i = 0; i < whole; i++) if (rng.chance(D.CARD_DROP_MUL)) k++; if (n > whole && rng.chance((n - whole) * D.CARD_DROP_MUL)) k++; return Math.max(min || 0, k); };
   E.giveCard = function (s, id, now) {
     var isNew = !s.cards[id];
     s.cards[id] = (s.cards[id] || 0) + 1; s.stats.cardsGot++;
@@ -390,7 +390,7 @@
   /* Награда за набор символов (без модификаторов). Используется и игрой, и расчётом RTP. */
   E.evalLine = function (syms, bet) {
     var cnt = {}; syms.forEach(function (i) { var id = D.SYMBOLS[i].id; cnt[id] = (cnt[id] || 0) + 1; });
-    var r = { coinsB: 0, energy: 0, xp: D.BASE_XP_PER_BET * bet, mana: 0, keys: 0, attack: 0, cards: 0, cardChance: D.CARD_CHANCE_BASE, chest: -1, triple: null, jackpot: false, counts: cnt };
+    var r = { coinsB: 0, energy: 0, xp: 0, mana: 0, keys: 0, attack: 0, cards: 0, cardChance: 0, chest: -1, triple: null, jackpot: false, counts: cnt };
     for (var id in cnt) {
       var n = cnt[id], p = D.PAYTABLE[id];
       if (p.coins) r.coinsB += p.coins[n] * bet;
@@ -399,10 +399,14 @@
       if (p.mana) r.mana += p.mana[n] * bet;
       if (p.keys) r.keys += p.keys[n];
       if (p.attack) r.attack += p.attack[n];
-      if (p.cards) { r.cards += p.cards[n] + (n === 2 && bet >= 5 ? 1 : 0); if (n === 1) r.cardChance += D.CARD_CHANCE_ONE_SYMBOL; }
+      if (p.cards) { r.cards += p.cards[n] + (n === 2 && bet >= 5 ? 1 : 0); }
       if (p.chest && p.chest[n] >= 0) r.chest = p.chest[n];
       if (n === 3) { r.triple = id; if (id === 'crown') r.jackpot = true; }
     }
+    // 0.10.1: комбинация — 2 или 3 одинаковых символа на линии; без неё вращение ничего не даёт (в т.ч. опыта)
+    r.combo = false; for (var cid in cnt) if (cnt[cid] >= 2) r.combo = true;
+    if (r.combo) r.xp = D.BASE_XP_PER_BET * bet;
+    if (!r.combo) r.cardChance = 0;
     return r;
   };
 
@@ -447,7 +451,7 @@
     // энергия/мана/ключи
     out.energy = line.energy ? addEnergy(s, line.energy) : 0;
     out.mana = line.mana ? addMana(s, line.mana * d.manaMul, d) : 0;
-    out.keys = addKeys(s, line.keys + (d.keyChance > 0 && rng.chance(d.keyChance) ? 1 : 0), d);
+    out.keys = addKeys(s, line.keys + (line.combo && d.keyChance > 0 && rng.chance(d.keyChance) ? 1 : 0), d);
     // карты
     var nCards = line.cards, extraRare = (act.seer || 0) > 0 ? 0.1 : 0;
     if (nCards > 0) nCards = E.dropCards(nCards, rng, line.triple === 'cards' ? 1 : 0);   // v0.6: ×0,5
@@ -463,7 +467,7 @@
     if (line.jackpot) { s.stats.jackpots++; queueScene(s, 'jackpot1'); }
     // предметы события → шкала над слотом
     var ce = E.currentEvent(t), nSym = line.counts[ce.ev.sym] || 0;
-    var items = bet * (D.EVENT_ITEM.perSymbol * nSym + (nSym === 3 ? D.EVENT_ITEM.triple : 0) + (rng.chance(D.EVENT_ITEM.flat) ? 1 : 0));
+    var items = line.combo ? bet * (D.EVENT_ITEM.perSymbol * nSym + (nSym === 3 ? D.EVENT_ITEM.triple : 0)) : 0;   // 0.10.1: без комбинации и без случайной «плоской» выдачи
     out.eventItems = items; out.eventStages = addEventItems(s, items, rng, t);
     // опыт (в конце, т.к. может повысить уровень); ×0,5 применяется внутри addXp
     var xpMul = d.xpMul * ((act.insight || 0) > 0 ? 3 : 1); if ((act.insight || 0) > 0) act.insight--;

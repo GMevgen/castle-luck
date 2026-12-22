@@ -81,19 +81,28 @@
   /* ---------- Service Worker (только веб-версия по http/https) ---------- */
   function setupSW() {
     if (!isPWA) return;
-    var reloading = false, reg = null;
-    function ready(w) { P.sw.updateReady = true; P.showUpdate(function () { if (root.CLGame) try { root.CLGame.saveNow(); } catch (e) { } w.postMessage({ type: 'SKIP_WAITING' }); setTimeout(function () { location.reload(); }, 3000); }); }
+    var reloading = false, reg = null, born = Date.now(), pending = null;
+    /* 0.10.1: обновление ставится само. Новая версия качается в фоне; применяется (1) сразу, если игра только запущена,
+       (2) когда игрок сворачивает игру, (3) по кнопке в плашке. Перед перезагрузкой всегда saveNow(). */
+    function apply(w) { if (!w || reloading) return; try { if (root.CLGame) root.CLGame.saveNow(); } catch (e) { } ls('cl.justUpdated', '1'); try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { } setTimeout(function () { if (!reloading) location.reload(); }, 4000); }
+    function ready(w) {
+      P.sw.updateReady = true; pending = w;
+      if (Date.now() - born < 20000) { apply(w); return; }
+      P.showUpdate(function () { apply(w); });
+    }
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden && pending) apply(pending); });
     nav.serviceWorker.addEventListener('controllerchange', function () {
       var first = !P.sw.controlled; P.sw.controlled = true;
       if (first || reloading) return; // первая установка — просто взяли управление
       reloading = true; if (root.CLGame) try { root.CLGame.saveNow(); } catch (e) { } location.reload();
     });
+    if (ls('cl.justUpdated')) { ls('cl.justUpdated', ''); setTimeout(function () { try { if (root.CLUI && CLUI.toast) CLUI.toast('✅ Обновлено до ' + (root.CL && CL.Data && CL.Data.APP_VERSION || 'новой версии')); } catch (e) { } }, 2500); }
     /* 0.7: страница работает с <base href="themes/<тема>/">, поэтому sw.js — двумя уровнями выше (корень игры, область — вся игра).
        В кэш при установке идут общие файлы и «Аниме»; файлы другой выбранной темы SW докачивает по сообщению CACHE_THEME. */
     function cacheTheme() { try { var t = root.CL && CL.THEMES && CL.THEMES.active; if (t && nav.serviceWorker.controller) nav.serviceWorker.controller.postMessage({ type: 'CACHE_THEME', id: t }); } catch (e) { } }
     nav.serviceWorker.addEventListener('controllerchange', cacheTheme);
-    nav.serviceWorker.register('../../sw.js').then(function (r) {
-      reg = r; P.sw.registered = true; cacheTheme();
+    nav.serviceWorker.register('../../sw.js', { updateViaCache: 'none' }).then(function (r) {
+      reg = r; P.sw.registered = true; cacheTheme(); try { r.update(); } catch (e) { }
       if (r.waiting && nav.serviceWorker.controller) ready(r.waiting);
       r.addEventListener('updatefound', function () {
         var w = r.installing; if (!w) return;
@@ -102,6 +111,9 @@
     }, function (e) { P.sw.error = String(e && e.message || e); });
     // ярлык на «Домой» почти не перезагружается — проверяем обновление при каждом возврате в игру
     doc.addEventListener('visibilitychange', function () { if (!doc.hidden && reg) try { reg.update(); } catch (e) { } });
+    root.addEventListener('pageshow', function () { if (reg) try { reg.update(); } catch (e) { } });
+    root.addEventListener('focus', function () { if (reg) try { reg.update(); } catch (e) { } });
+    setInterval(function () { if (reg && !doc.hidden) try { reg.update(); } catch (e) { } }, 30 * 60 * 1000);   // открытое приложение тоже проверяет раз в 30 мин
     P.checkUpdate = function () { return reg ? reg.update() : Promise.resolve(); };
   }
 
